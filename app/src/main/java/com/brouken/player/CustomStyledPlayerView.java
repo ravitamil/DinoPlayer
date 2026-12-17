@@ -15,8 +15,6 @@ import android.view.View;
 import android.widget.TextView;
 
 import androidx.core.view.GestureDetectorCompat;
-
-import com.brouken.player.dtpv.youtube.YouTubeOverlay;
 import androidx.media3.common.C;
 import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
@@ -43,9 +41,8 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
 
     private final float IGNORE_BORDER = Utils.dpToPx(24);
     private final float SCROLL_STEP = Utils.dpToPx(16);
-    private final float SCROLL_STEP_SEEK = Utils.dpToPx(8);
     @SuppressWarnings("FieldCanBeLocal")
-    private final long SEEK_STEP = 1000;
+    private float dragDistance;
     public static final int MESSAGE_TIMEOUT_TOUCH = 400;
     public static final int MESSAGE_TIMEOUT_KEY = 800;
 
@@ -54,8 +51,8 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
 
     private final ScaleGestureDetector mScaleDetector;
     private float mScaleFactor = 1.f;
-    private float mScaleFactorFit;
-    Rect systemGestureExclusionRect = new Rect();
+    private float mScaleFactorFit = 1.f;
+    private final Rect systemGestureExclusionRect = new Rect();
 
     private boolean isTapAndHoldActive = false;
     private float originalPlaybackSpeed = 1.0f;
@@ -93,8 +90,16 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
         return mBridge != null && mBridge.hasMedia();
     }
 
+    private PlayerHudOverlay getHud() {
+        return mBridge != null ? mBridge.getHudOverlay() : null;
+    }
+
     public boolean isTapAndHoldActive() {
         return isTapAndHoldActive;
+    }
+
+    boolean isSwipeSeeking() {
+        return gestureOrientation == Orientation.HORIZONTAL;
     }
 
     public void cancelPendingGestures() {
@@ -104,10 +109,17 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
             player.setPlaybackParameters(
                     player.getPlaybackParameters().withSpeed(originalPlaybackSpeed));
         }
+        if (gestureOrientation == Orientation.HORIZONTAL && player != null) {
+            player.setSeekParameters(SeekParameters.DEFAULT);
+        }
         isTapAndHoldActive = false;
         restorePlayState = false;
         handleTouch = false;
         gestureOrientation = Orientation.UNKNOWN;
+        PlayerHudOverlay hud = getHud();
+        if (hud != null) {
+            hud.hideImmediately();
+        }
         setControllerAutoShow(true);
     }
 
@@ -131,7 +143,7 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
 
     public CustomStyledPlayerView(Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
-        mDetector = new GestureDetectorCompat(context,this);
+        mDetector = new GestureDetectorCompat(context, this);
 
         mAudioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
 
@@ -142,7 +154,9 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
     }
 
     public void clearIcon() {
-        exoErrorMessage.setCompoundDrawablesWithIntrinsicBounds(0, 0, 0, 0);
+        if (exoErrorMessage != null) {
+            exoErrorMessage.setCompoundDrawablesWithIntrinsicBounds(0, 0, 0, 0);
+        }
         setHighlight(false);
     }
 
@@ -163,8 +177,9 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
             mBridge.setRestoreControllerTimeout(false);
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && gestureOrientation == Orientation.UNKNOWN && !isTapAndHoldActive)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && gestureOrientation == Orientation.UNKNOWN && !isTapAndHoldActive) {
             mScaleDetector.onTouchEvent(ev);
+        }
 
         switch (ev.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
@@ -196,7 +211,7 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
                                 ExoPlayer player = getPlayerInstance();
                                 if (player != null) {
                                     player.setPlaybackParameters(
-                                        player.getPlaybackParameters().withSpeed(tapAndHoldSpeed)
+                                            player.getPlaybackParameters().withSpeed(tapAndHoldSpeed)
                                     );
                                 }
                                 performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
@@ -216,42 +231,63 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
                     ExoPlayer player = getPlayerInstance();
                     if (player != null) {
                         player.setPlaybackParameters(
-                            player.getPlaybackParameters().withSpeed(originalPlaybackSpeed)
+                                player.getPlaybackParameters().withSpeed(originalPlaybackSpeed)
                         );
                         if (!wasPlayingBeforeTapAndHold && player.isPlaying()) {
                             player.pause();
                         }
                     }
-                    setCustomErrorMessage(null);
-                    clearIcon();
+                    PlayerHudOverlay hud = getHud();
+                    if (hud != null) {
+                        hud.hideImmediately();
+                    } else {
+                        setCustomErrorMessage(null);
+                        clearIcon();
+                    }
                     setControllerAutoShow(true);
                     return true;
                 }
 
                 if (handleTouch) {
+                    ExoPlayer player = getPlayerInstance();
                     if (gestureOrientation == Orientation.HORIZONTAL) {
-                        setCustomErrorMessage(null);
-                    } else {
+                        if (player != null && hasMedia()) {
+                            long finalTarget = Math.max(0L, seekStart + seekChange);
+                            if (seekMax != C.TIME_UNSET && seekMax > 0) {
+                                finalTarget = Math.min(seekMax, finalTarget);
+                            }
+                            if (ev.getActionMasked() == MotionEvent.ACTION_UP && finalTarget != seekStart) {
+                                player.setSeekParameters(SeekParameters.EXACT);
+                                player.seekTo(finalTarget);
+                            }
+                        }
+                        PlayerHudOverlay hud = getHud();
+                        if (hud != null) {
+                            hud.hideImmediately();
+                        } else {
+                            setCustomErrorMessage(null);
+                        }
+                    } else if (getHud() == null) {
                         postDelayed(textClearRunnable, MESSAGE_TIMEOUT_TOUCH);
                     }
 
                     if (restorePlayState) {
                         restorePlayState = false;
-                        ExoPlayer player = getPlayerInstance();
                         if (player != null) {
                             player.play();
                         }
                     }
 
+                    gestureOrientation = Orientation.UNKNOWN;
                     setControllerAutoShow(true);
                     break;
                 }
         }
 
-        if (handleTouch && !isTapAndHoldActive)
+        if (handleTouch && !isTapAndHoldActive) {
             mDetector.onTouchEvent(ev);
+        }
 
-        // Handle all events to avoid conflict with internal handlers
         return true;
     }
 
@@ -260,15 +296,12 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
         gestureScrollY = 0;
         gestureScrollX = 0;
         gestureOrientation = Orientation.UNKNOWN;
-
         return false;
     }
 
     @Override
     public void onShowPress(MotionEvent motionEvent) {
     }
-
-
 
     @Override
     public boolean onSingleTapUp(MotionEvent motionEvent) {
@@ -296,7 +329,7 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
     @Override
     public boolean onScroll(MotionEvent motionEvent, MotionEvent motionEvent1, float distanceX, float distanceY) {
         ExoPlayer player = getPlayerInstance();
-        if (mScaleDetector.isInProgress() || player == null || isTapAndHoldActive)
+        if (motionEvent == null || mScaleDetector.isInProgress() || player == null || isTapAndHoldActive)
             return false;
 
         // Exclude edge areas
@@ -304,20 +337,16 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
                 motionEvent.getY() > getHeight() - IGNORE_BORDER || motionEvent.getX() > getWidth() - IGNORE_BORDER)
             return false;
 
-        if (gestureScrollY == 0 || gestureScrollX == 0) {
-            gestureScrollY = 0.0001f;
-            gestureScrollX = 0.0001f;
-            return false;
-        }
-
         if (gestureOrientation == Orientation.HORIZONTAL || gestureOrientation == Orientation.UNKNOWN) {
             gestureScrollX += distanceX;
-            if (Math.abs(gestureScrollX) > SCROLL_STEP || (gestureOrientation == Orientation.HORIZONTAL && Math.abs(gestureScrollX) > SCROLL_STEP_SEEK)) {
-                // Do not show controller if not already visible
-                setControllerAutoShow(false);
-
+            if (gestureOrientation == Orientation.HORIZONTAL ||
+                    (Math.abs(gestureScrollX) > SCROLL_STEP && Math.abs(gestureScrollX) >= Math.abs(gestureScrollY + distanceY))) {
                 if (gestureOrientation == Orientation.UNKNOWN) {
-                    if (player.isPlaying()) {
+                    if (!player.isCurrentMediaItemSeekable()) return false;
+                    setControllerAutoShow(false);
+                    dragDistance = 0;
+                    gestureOrientation = Orientation.HORIZONTAL;
+                    if (player.getPlayWhenReady()) {
                         restorePlayState = true;
                         player.pause();
                     }
@@ -327,32 +356,17 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
                     seekMax = player.getDuration();
                 }
 
-                gestureOrientation = Orientation.HORIZONTAL;
-                final long position;
-                float distanceDiff = Math.max(0.5f, Math.min(Math.abs(Utils.pxToDp(distanceX) / 4), 10.f));
-
                 if (hasMedia()) {
-                    if (gestureScrollX > 0) {
-                        if (seekStart + seekChange - SEEK_STEP  * distanceDiff >= 0) {
-                            player.setSeekParameters(SeekParameters.PREVIOUS_SYNC);
-                            seekChange -= SEEK_STEP * distanceDiff;
-                            position = seekStart + seekChange;
-                            player.seekTo(position);
-                        }
+                    dragDistance -= gestureScrollX;
+                    long targetPos = SwipeSeek.target(seekStart, seekMax, dragDistance, getWidth());
+                    seekChange = targetPos - seekStart;
+                    PlayerHudOverlay hud = getHud();
+                    if (hud != null) {
+                        hud.showSeek(targetPos, seekChange, true);
                     } else {
-                        player.setSeekParameters(SeekParameters.NEXT_SYNC);
-                        if (seekMax == C.TIME_UNSET) {
-                            seekChange += SEEK_STEP * distanceDiff;
-                            position = seekStart + seekChange;
-                            player.seekTo(position);
-                        } else if (seekStart + seekChange + SEEK_STEP < seekMax) {
-                            seekChange += SEEK_STEP  * distanceDiff;
-                            position = seekStart + seekChange;
-                            player.seekTo(position);
-                        }
+                        setCustomErrorMessage(Utils.formatMilisSign(seekChange));
                     }
-                    setCustomErrorMessage(Utils.formatMilisSign(seekChange));
-                    gestureScrollX = 0.0001f;
+                    gestureScrollX = 0f;
                 }
             }
         }
@@ -368,7 +382,7 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
                 }
                 gestureOrientation = Orientation.VERTICAL;
 
-                if (motionEvent.getX() < (float)(getWidth() / 2)) {
+                if (motionEvent.getX() < (float) (getWidth() / 2)) {
                     if (brightnessControl != null) {
                         brightnessControl.changeBrightness(this, gestureScrollY > 0, canSetAutoBrightness);
                     }
@@ -376,7 +390,7 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
                     Utils.adjustVolume(mAudioManager, this, gestureScrollY > 0, canBoostVolume);
                 }
 
-                gestureScrollY = 0.0001f;
+                gestureScrollY = 0f;
             }
         }
 
@@ -389,12 +403,11 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
         if (player == null || !hasMedia())
             return;
 
-        // Exclude edge areas
         if (motionEvent.getY() < IGNORE_BORDER || motionEvent.getX() < IGNORE_BORDER ||
                 motionEvent.getY() > getHeight() - IGNORE_BORDER || motionEvent.getX() > getWidth() - IGNORE_BORDER)
             return;
 
-        if (gestureOrientation != Orientation.UNKNOWN)
+        if (gestureOrientation != Orientation.UNKNOWN || mScaleDetector.isInProgress())
             return;
 
         isTapAndHoldActive = true;
@@ -404,7 +417,7 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
         } catch (Exception e) {
             originalPlaybackSpeed = 1.0f;
         }
-        tapAndHoldSpeed = 2.0f;
+        tapAndHoldSpeed = originalPlaybackSpeed >= 1.95f ? Math.min(MAX_SPEED, originalPlaybackSpeed + 1.0f) : 2.0f;
         speedDragLastX = motionEvent.getX();
         speedAccumulatedDeltaX = 0f;
 
@@ -414,7 +427,7 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
         setControllerAutoShow(false);
 
         player.setPlaybackParameters(
-            player.getPlaybackParameters().withSpeed(tapAndHoldSpeed)
+                player.getPlaybackParameters().withSpeed(tapAndHoldSpeed)
         );
 
         if (!wasPlayingBeforeTapAndHold) {
@@ -426,9 +439,14 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
     }
 
     private void updateSpeedDisplay(float speed) {
+        PlayerHudOverlay hud = getHud();
+        if (hud != null) {
+            hud.showSpeedHold(speed);
+            return;
+        }
         removeCallbacks(textClearRunnable);
         clearIcon();
-        setCustomErrorMessage(String.format(Locale.US, "%.1fx »", speed));
+        setCustomErrorMessage(String.format(Locale.US, "%.1fx Ã‚Â»", speed));
     }
 
     @Override
@@ -449,8 +467,13 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
 
             setScale(mScaleFactor);
             restoreSurfaceView();
-            clearIcon();
-            setCustomErrorMessage((int)(mScaleFactor * 100) + "%");
+            PlayerHudOverlay hud = getHud();
+            if (hud != null) {
+                hud.showZoom(mScaleFactor);
+            } else {
+                clearIcon();
+                setCustomErrorMessage((int) (mScaleFactor * 100) + "%");
+            }
             return true;
         }
         return false;
@@ -462,17 +485,31 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
 
     @Override
     public boolean onScaleBegin(ScaleGestureDetector scaleGestureDetector) {
-        mScaleFactor = getVideoSurfaceView().getScaleX();
+        View surface = getVideoSurfaceView();
+        if (surface == null) return false;
+        mScaleFactor = surface.getScaleX();
         if (getResizeMode() != AspectRatioFrameLayout.RESIZE_MODE_ZOOM) {
             canScale = false;
             setAspectRatioListener((targetAspectRatio, naturalAspectRatio, aspectRatioMismatch) -> {
                 setAspectRatioListener(null);
-                mScaleFactor = Math.min((float)getHeight() / (float)getVideoSurfaceView().getHeight(),
-                        (float)getWidth() / (float)getVideoSurfaceView().getWidth());
+                mScaleFactor = getScaleFit();
                 canScale = true;
+                restoreSurfaceView();
             });
-            getVideoSurfaceView().setAlpha(0);
+            surface.setAlpha(0f);
             setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_ZOOM);
+            if (mBridge != null) {
+                mBridge.onResizeModeChangedByGesture(AspectRatioFrameLayout.RESIZE_MODE_ZOOM);
+            }
+            // Fallback in case layout ratio callback doesn't fire (same aspect ratio)
+            post(() -> {
+                if (!canScale) {
+                    setAspectRatioListener(null);
+                    mScaleFactor = getScaleFit();
+                    canScale = true;
+                    restoreSurfaceView();
+                }
+            });
         } else {
             mScaleFactorFit = getScaleFit();
             canScale = true;
@@ -486,14 +523,19 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
     }
 
     private void restoreSurfaceView() {
-        if (getVideoSurfaceView().getAlpha() != 1) {
-            getVideoSurfaceView().setAlpha(1);
+        View surface = getVideoSurfaceView();
+        if (surface != null && surface.getAlpha() != 1f) {
+            surface.setAlpha(1f);
         }
     }
 
     private float getScaleFit() {
-        return Math.min((float)getHeight() / (float)getVideoSurfaceView().getHeight(),
-                (float)getWidth() / (float)getVideoSurfaceView().getWidth());
+        View surface = getVideoSurfaceView();
+        if (surface == null || surface.getHeight() <= 0 || surface.getWidth() <= 0) {
+            return 1.f;
+        }
+        return Math.min((float) getHeight() / (float) surface.getHeight(),
+                (float) getWidth() / (float) surface.getWidth());
     }
 
     private enum Orientation {
@@ -501,30 +543,39 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
     }
 
     public void setIconVolume(boolean volumeActive) {
-        exoErrorMessage.setCompoundDrawablesWithIntrinsicBounds(volumeActive ? R.drawable.ic_volume_up_24dp : R.drawable.ic_volume_off_24dp, 0, 0, 0);
+        if (exoErrorMessage != null) {
+            exoErrorMessage.setCompoundDrawablesWithIntrinsicBounds(volumeActive ? R.drawable.ic_volume_up_24dp : R.drawable.ic_volume_off_24dp, 0, 0, 0);
+        }
     }
 
     public void setHighlight(boolean active) {
-        if (active)
-            exoErrorMessage.getBackground().setTint(Color.RED);
-        else
-            exoErrorMessage.getBackground().setTintList(null);
+        if (exoErrorMessage != null && exoErrorMessage.getBackground() != null) {
+            if (active)
+                exoErrorMessage.getBackground().setTint(Color.RED);
+            else
+                exoErrorMessage.getBackground().setTintList(null);
+        }
     }
 
     public void setIconBrightness() {
-        exoErrorMessage.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_brightness_medium_24, 0, 0, 0);
+        if (exoErrorMessage != null) {
+            exoErrorMessage.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_brightness_medium_24, 0, 0, 0);
+        }
     }
 
     public void setIconBrightnessAuto() {
-        exoErrorMessage.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_brightness_auto_24dp, 0, 0, 0);
+        if (exoErrorMessage != null) {
+            exoErrorMessage.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_brightness_auto_24dp, 0, 0, 0);
+        }
     }
 
     public void setScale(final float scale) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             final View videoSurfaceView = getVideoSurfaceView();
-            videoSurfaceView.setScaleX(scale);
-            videoSurfaceView.setScaleY(scale);
-            //videoSurfaceView.animate().setStartDelay(0).setDuration(0).scaleX(scale).scaleY(scale).start();
+            if (videoSurfaceView != null) {
+                videoSurfaceView.setScaleX(scale);
+                videoSurfaceView.setScaleY(scale);
+            }
         }
     }
 
@@ -532,10 +583,14 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         super.onLayout(changed, left, top, right, bottom);
         if (Build.VERSION.SDK_INT >= 29) {
-            exoProgress.getGlobalVisibleRect(systemGestureExclusionRect);
-            systemGestureExclusionRect.left = left;
-            systemGestureExclusionRect.right = right;
-            setSystemGestureExclusionRects(Collections.singletonList(systemGestureExclusionRect));
+            if (exoProgress != null && exoProgress.getVisibility() == VISIBLE
+                    && exoProgress.getGlobalVisibleRect(systemGestureExclusionRect)) {
+                systemGestureExclusionRect.left = left;
+                systemGestureExclusionRect.right = right;
+                setSystemGestureExclusionRects(Collections.singletonList(systemGestureExclusionRect));
+            } else {
+                setSystemGestureExclusionRects(Collections.emptyList());
+            }
         }
     }
 }

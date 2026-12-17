@@ -21,6 +21,20 @@ public class CaptionPackTest {
         }
     }
 
+    @Test public void optionalModelsHaveIndependentIdentitiesAndLanguageLimits() {
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (CaptionPack pack : CaptionPack.ALL) {
+            assertTrue(ids.add(pack.id));
+            assertSame(pack, CaptionPack.find(pack.id));
+            assertFalse(pack.aligned);
+        }
+        assertEquals("auto", CaptionPack.WHISTLE.effectiveLanguage("hi"));
+        assertEquals("en", CaptionPack.WHISTLE.effectiveLanguage("en"));
+        assertEquals("yue", CaptionPack.SENSE.effectiveLanguage("yue"));
+        assertEquals("auto", CaptionPack.X_ASR.effectiveLanguage("de"));
+        assertEquals("hi", CaptionPack.TINY.effectiveLanguage("hi"));
+    }
+
     @Test public void sizeIncludesAllRequiredParts() {
         assertEquals(161253144L, CaptionPack.MULTILINGUAL.downloadBytes());
         assertSame(CaptionPack.MULTILINGUAL, CaptionPack.find("unknown"));

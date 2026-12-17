@@ -84,7 +84,7 @@
                     android:layout_height="36dp"
                     android:layout_gravity="center"
                     android:src="@drawable/ic_folder_accent_48dp"
-                    app:tint="@color/green" />
+                    app:tint="?attr/colorPrimary" />
 
             </com.google.android.material.card.MaterialCardView>
 
@@ -117,7 +117,7 @@
                 android:paddingStart="24dp"
                 android:paddingEnd="24dp"
                 android:text="@string/change_folder"
-                app:backgroundTint="@color/green"
+                app:backgroundTint="?attr/colorPrimary"
                 android:textColor="@color/black"
                 android:textSize="14sp"
                 android:fontFamily="sans-serif-medium"
@@ -150,7 +150,7 @@
                     android:layout_height="48dp"
                     android:layout_gravity="center"
                     android:src="@drawable/ic_video_library_48dp"
-                    app:tint="@color/green" />
+                    app:tint="?attr/colorPrimary" />
 
             </com.google.android.material.card.MaterialCardView>
 
@@ -184,7 +184,7 @@
                 android:textColor="@color/black"
                 android:textSize="14sp"
                 android:fontFamily="sans-serif-medium"
-                app:backgroundTint="@color/green"
+                app:backgroundTint="?attr/colorPrimary"
                 app:cornerRadius="24dp"
                 app:icon="@drawable/ic_folder_open_24dp"
                 app:iconTint="@color/black" />
@@ -194,7 +194,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
-                android:buttonTint="@color/green"
+                android:buttonTint="?attr/colorPrimary"
                 android:text="@string/show_hidden_folders"
                 android:textColor="@color/app_text_secondary"
                 android:textSize="14sp" />

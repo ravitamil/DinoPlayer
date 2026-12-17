@@ -25,6 +25,11 @@
             app:titleTextAppearance="@style/TextAppearance.JustPlayer.Toolbar"
             app:titleTextColor="@color/white" />
 
+        <HorizontalScrollView
+            android:id="@+id/settings_strip"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none" />
     </com.google.android.material.appbar.AppBarLayout>
 
     <androidx.core.widget.NestedScrollView
@@ -35,6 +40,7 @@
         android:paddingBottom="44dp">
 
         <LinearLayout
+            android:id="@+id/settings_body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
@@ -51,7 +57,7 @@
                 android:layout_marginStart="8dp"
                 android:layout_marginBottom="10dp"
                 android:text="Library &amp; storage"
-                android:textColor="@color/player_accent"
+                android:textColor="?attr/colorPrimary"
                 android:textSize="13.5sp"
                 android:fontFamily="sans-serif-medium" />
 
@@ -60,7 +66,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="24dp"
                 app:cardBackgroundColor="@color/app_surface"
-                app:cardCornerRadius="20dp"
+                app:cardCornerRadius="12dp"
                 app:cardElevation="0dp"
                 app:strokeColor="@color/app_border"
                 app:strokeWidth="1dp">
@@ -95,7 +101,7 @@
                                 android:layout_height="22dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_folder_24dp"
-                                app:tint="@color/player_accent" />
+                                app:tint="?attr/colorPrimary" />
                         </FrameLayout>
 
                         <LinearLayout
@@ -108,7 +114,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Folder scan mode"
+                                android:text="Folders to scan"
                                 android:textColor="@color/white"
                                 android:textSize="15sp"
                                 android:fontFamily="sans-serif-medium" />
@@ -163,7 +169,7 @@
                                 android:layout_height="22dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_folder_open_24dp"
-                                app:tint="@color/player_accent" />
+                                app:tint="?attr/colorPrimary" />
                         </FrameLayout>
 
                         <LinearLayout
@@ -299,7 +305,7 @@
                                 android:layout_height="22dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_visibility_24dp"
-                                app:tint="@color/player_accent" />
+                                app:tint="?attr/colorPrimary" />
                         </FrameLayout>
 
                         <LinearLayout
@@ -321,7 +327,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Include hidden media files and folders"
+                                android:text="Show videos from hidden folders in the library"
                                 android:textColor="@color/app_text_secondary"
                                 android:textSize="13sp" />
 
@@ -331,7 +337,7 @@
                             android:id="@+id/switch_show_hidden"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            app:thumbTint="@color/player_accent"
+                            app:thumbTint="?attr/colorPrimary"
                             app:trackTint="@color/player_accent_soft" />
 
                     </LinearLayout>
@@ -403,7 +409,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="ALLOWED"
-                            android:textColor="@color/player_accent"
+                            android:textColor="?attr/colorPrimary"
                             android:textSize="12sp"
                             android:fontFamily="sans-serif-bold" />
 
@@ -422,7 +428,7 @@
                 android:layout_marginStart="8dp"
                 android:layout_marginBottom="10dp"
                 android:text="Playback"
-                android:textColor="@color/player_accent"
+                android:textColor="?attr/colorPrimary"
                 android:textSize="13.5sp"
                 android:fontFamily="sans-serif-medium" />
 
@@ -431,7 +437,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="24dp"
                 app:cardBackgroundColor="@color/app_surface"
-                app:cardCornerRadius="20dp"
+                app:cardCornerRadius="12dp"
                 app:cardElevation="0dp"
                 app:strokeColor="@color/app_border"
                 app:strokeWidth="1dp">
@@ -466,7 +472,7 @@
                                 android:layout_height="22dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_skip_next_24dp"
-                                app:tint="@color/player_accent" />
+                                app:tint="?attr/colorPrimary" />
                         </FrameLayout>
 
                         <LinearLayout
@@ -488,7 +494,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Automatically play the next video in folder"
+                                android:text="Continue through the playing queue"
                                 android:textColor="@color/app_text_secondary"
                                 android:textSize="13sp" />
 
@@ -498,7 +504,7 @@
                             android:id="@+id/switch_autoplay_next"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            app:thumbTint="@color/player_accent"
+                            app:thumbTint="?attr/colorPrimary"
                             app:trackTint="@color/player_accent_soft" />
 
                     </LinearLayout>
@@ -516,7 +522,7 @@
                 android:layout_marginStart="8dp"
                 android:layout_marginBottom="10dp"
                 android:text="Subtitles &amp; captions"
-                android:textColor="@color/player_accent"
+                android:textColor="?attr/colorPrimary"
                 android:textSize="13.5sp"
                 android:fontFamily="sans-serif-medium" />
 
@@ -525,7 +531,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="24dp"
                 app:cardBackgroundColor="@color/app_surface"
-                app:cardCornerRadius="20dp"
+                app:cardCornerRadius="12dp"
                 app:cardElevation="0dp"
                 app:strokeColor="@color/app_border"
                 app:strokeWidth="1dp">
@@ -560,7 +566,7 @@
                                 android:layout_height="22dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_subtitles_24dp"
-                                app:tint="@color/player_accent" />
+                                app:tint="?attr/colorPrimary" />
                         </FrameLayout>
 
                         <LinearLayout
@@ -582,7 +588,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Generate on-device subtitles automatically without internet"
+                                android:text="Use the downloaded speech model during playback"
                                 android:textColor="@color/app_text_secondary"
                                 android:textSize="13sp" />
 
@@ -592,7 +598,7 @@
                             android:id="@+id/switch_live_captions"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            app:thumbTint="@color/player_accent"
+                            app:thumbTint="?attr/colorPrimary"
                             app:trackTint="@color/player_accent_soft" />
 
                     </LinearLayout>
@@ -696,7 +702,7 @@
                                 android:layout_height="22dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_translate_24dp"
-                                app:tint="@color/player_accent" />
+                                app:tint="?attr/colorPrimary" />
                         </FrameLayout>
 
                         <LinearLayout
@@ -728,7 +734,7 @@
                             android:id="@+id/switch_caption_translate"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            app:thumbTint="@color/player_accent"
+                            app:thumbTint="?attr/colorPrimary"
                             app:trackTint="@color/player_accent_soft" />
 
                     </LinearLayout>
@@ -808,99 +814,103 @@
             <!-- SECTION 4: OFFLINE PACKS & MAINTENANCE   -->
             <!-- ========================================= -->
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_marginBottom="10dp"
-                android:text="Speech recognition engine"
-                android:textColor="@color/player_accent"
-                android:textSize="13.5sp"
-                android:fontFamily="sans-serif-medium" />
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Device storage" android:textSize="19sp"
+                android:fontFamily="sans-serif-medium" android:textColor="@color/app_text"
+                android:layout_marginBottom="12dp" />
 
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="24dp"
-                app:cardBackgroundColor="@color/app_surface"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/app_border"
-                app:strokeWidth="1dp">
+            <LinearLayout
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:paddingBottom="24dp">
 
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:background="@drawable/library_row_background"
+                    android:orientation="vertical" android:padding="16dp">
 
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="On-device speech model"
-                        android:textColor="@color/white"
-                        android:textSize="15sp"
+                    <TextView android:id="@+id/model_storage"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:textSize="16sp" android:textColor="@color/app_text"
                         android:fontFamily="sans-serif-medium" />
 
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:layout_marginBottom="14dp"
-                        android:text="Download the multilingual speech engine for private, offline on-device subtitle generation across 99 languages."
-                        android:textColor="@color/app_text_secondary"
-                        android:textSize="13sp" />
+                    <TextView android:id="@+id/active_model"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp" android:textSize="13sp"
+                        android:textColor="@color/app_text_secondary" />
 
-                    <!-- Dynamically populated pack rows -->
-                    <LinearLayout
-                        android:id="@+id/caption_pack_rows"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical" />
+                    <View android:layout_width="match_parent" android:layout_height="1dp"
+                        android:background="@color/app_border" android:layout_marginTop="14dp"
+                        android:layout_marginBottom="10dp" />
 
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginTop="10dp"
-                        android:layout_marginBottom="12dp"
-                        android:background="@color/app_border" />
+                    <LinearLayout android:orientation="horizontal" android:gravity="center_vertical"
+                        android:layout_width="match_parent" android:layout_height="wrap_content">
+                        <LinearLayout android:orientation="vertical" android:layout_weight="1"
+                            android:layout_width="0dp" android:layout_height="wrap_content">
+                            <TextView android:id="@+id/cache_storage"
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:text="Cache" android:textSize="16sp"
+                                android:textColor="@color/app_text" android:fontFamily="sans-serif-medium" />
+                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:text="Thumbnails and subtitles" android:textSize="13sp"
+                                android:layout_marginTop="4dp" android:textColor="@color/app_text_secondary" />
+                        </LinearLayout>
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/button_clear_cache"
+                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:minHeight="48dp" android:layout_marginStart="8dp"
+                            android:text="Clear" android:textAllCaps="false" android:letterSpacing="0"
+                            android:contentDescription="Clear thumbnail and subtitle cache"
+                            app:cornerRadius="12dp" app:strokeColor="@color/app_border" />
+                    </LinearLayout>
+                </LinearLayout>
 
-                    <!-- Clear Cache Button -->
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/button_clear_cache"
-                        style="@style/Widget.MaterialComponents.Button.TextButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:text="Clear thumbnail and subtitle cache"
-                        android:textAllCaps="false"
-                        android:textColor="@color/app_text_secondary"
-                        android:textSize="13.5sp"
-                        app:cornerRadius="14dp" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp" android:layout_marginBottom="6dp"
+                    android:text="Speech models" android:textSize="19sp"
+                    android:fontFamily="sans-serif-medium" android:textColor="@color/app_text" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="Choose a model to download over Wi-Fi. Audio stays on your device."
+                    android:textSize="14sp" android:layout_marginBottom="12dp"
+                    android:textColor="@color/app_text_secondary" />
+                <LinearLayout android:id="@+id/caption_pack_rows"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:background="@drawable/library_row_background" android:orientation="vertical" />
 
-                    <!-- Rescan Library Button -->
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/automatic_captions"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:minHeight="52dp" android:layout_marginTop="16dp"
+                    android:text="Auto-generate subtitles" android:textSize="16sp"
+                    android:textColor="@color/app_text" app:switchPadding="12dp" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="Use the selected model for new videos in the background."
+                    android:textColor="@color/app_text_secondary" android:textSize="14sp" />
+
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/button_rescan_library"
                         style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                         android:layout_width="match_parent"
-                        android:layout_height="52dp"
-                        android:layout_marginTop="8dp"
+                        android:layout_height="wrap_content"
+                        android:minHeight="52dp"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:paddingTop="12dp"
+                        android:paddingBottom="12dp"
+                        android:letterSpacing="0"
                         android:text="Refresh library"
                         android:textAllCaps="false"
-                        android:textColor="@color/player_accent"
-                        android:textSize="14.5sp"
-                        android:fontFamily="sans-serif-medium"
-                        app:cornerRadius="16dp"
+                        android:textColor="?attr/colorPrimary"
+                        android:textSize="14sp"
                         app:icon="@drawable/ic_refresh_24dp"
+                        app:iconSize="20dp"
                         app:iconGravity="textStart"
-                        app:iconTint="@color/player_accent"
-                        app:strokeColor="@color/player_accent"
-                        app:strokeWidth="1dp" />
+                        app:iconTint="?attr/colorPrimary"
+                        app:strokeColor="@color/app_border"
+                        app:strokeWidth="1dp"
+                        app:cornerRadius="12dp" />
 
-                </LinearLayout>
-
-            </com.google.android.material.card.MaterialCardView>
-
+            </LinearLayout>
         </LinearLayout>
-
     </androidx.core.widget.NestedScrollView>
-
 </LinearLayout>

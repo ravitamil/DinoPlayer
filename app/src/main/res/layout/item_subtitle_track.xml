@@ -7,32 +7,32 @@
     android:layout_height="wrap_content"
     android:layout_marginTop="3dp"
     android:layout_marginBottom="3dp"
-    app:cardBackgroundColor="@color/app_surface"
-    app:cardCornerRadius="10dp"
-    app:cardElevation="0dp"
-    app:strokeColor="@color/app_border"
-    app:strokeWidth="1dp"
-    app:rippleColor="@color/player_accent_soft"
     android:clickable="true"
-    android:focusable="true">
+    android:focusable="true"
+    app:cardBackgroundColor="@color/app_surface"
+    app:cardCornerRadius="12dp"
+    app:cardElevation="0dp"
+    app:rippleColor="@color/player_accent_soft"
+    app:strokeColor="@color/app_border"
+    app:strokeWidth="1dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
+        android:minHeight="48dp"
         android:orientation="horizontal"
-        android:paddingStart="14dp"
-        android:paddingTop="12dp"
-        android:paddingEnd="14dp"
-        android:paddingBottom="12dp">
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp">
 
-        <RadioButton
-            android:id="@+id/radio_track_selected"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:clickable="false"
-            android:focusable="false"
-            android:buttonTint="@color/player_accent" />
+        <ImageView
+            android:id="@+id/icon_track_selected"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:src="@drawable/ic_check_circle_outline_24dp"
+            app:tint="@color/app_text_muted" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -47,20 +47,20 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
                 android:singleLine="true"
-                android:textColor="@color/white"
-                android:textSize="14.5sp"
-                android:fontFamily="sans-serif-medium" />
+                android:textColor="@color/app_text"
+                android:textSize="14sp" />
 
             <TextView
                 android:id="@+id/text_track_details"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="1dp"
                 android:ellipsize="end"
                 android:singleLine="true"
                 android:textColor="@color/app_text_secondary"
-                android:textSize="12sp"
+                android:textSize="11.5sp"
                 android:visibility="gone" />
         </LinearLayout>
 
@@ -68,14 +68,14 @@
             android:id="@+id/text_track_badge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/pill_badge_background"
-            android:paddingStart="6dp"
-            android:paddingTop="2dp"
-            android:paddingEnd="6dp"
-            android:paddingBottom="2dp"
-            android:textColor="@color/white"
-            android:textSize="11sp"
+            android:background="@drawable/m3_icon_container_neutral"
             android:fontFamily="sans-serif-bold"
+            android:paddingStart="8dp"
+            android:paddingTop="3dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="3dp"
+            android:textColor="@color/app_text_secondary"
+            android:textSize="10.5sp"
             android:visibility="gone" />
 
     </LinearLayout>

@@ -3,14 +3,86 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/coordinatorLayout"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/black">
 
     <com.brouken.player.dtpv.DoubleTapPlayerView
         android:id="@+id/video_view"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         app:surface_type="texture_view"
-        app:show_subtitle_button="true"
+        app:show_subtitle_button="false"
         app:dtpv_controller="@id/youtube_overlay" />
+
+    <LinearLayout
+        android:id="@+id/player_empty_state"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="28dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:src="@drawable/ic_video_library_48dp"
+            app:tint="@color/player_accent" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:fontFamily="sans-serif-medium"
+            android:text="@string/empty_player_title"
+            android:textColor="@color/app_text"
+            android:textSize="18sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:maxWidth="280dp"
+            android:text="@string/empty_player_desc"
+            android:textColor="@color/app_text_secondary"
+            android:textSize="13.5sp" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/button_empty_library"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_marginEnd="10dp"
+                android:text="@string/browse_library"
+                android:textAllCaps="false"
+                android:textColor="@color/black"
+                app:backgroundTint="@color/player_accent"
+                app:cornerRadius="22dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/button_empty_open_file"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:text="@string/open_from_storage"
+                android:textAllCaps="false"
+                android:textColor="@color/app_text"
+                app:cornerRadius="22dp"
+                app:strokeColor="@color/app_border" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <com.brouken.player.PlayerHudOverlay
+        android:id="@+id/player_hud_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -1,28 +1,28 @@
 package com.brouken.player;
 
-import android.app.Dialog;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
 import android.widget.TextView;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
-import com.google.android.material.bottomsheet.BottomSheetBehavior;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
-import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
+import androidx.core.widget.ImageViewCompat;
+
 import com.google.android.material.card.MaterialCardView;
+
 import java.util.ArrayList;
 import java.util.List;
 
-public class SubtitleBottomSheetDialogFragment extends BottomSheetDialogFragment {
+public class SubtitleBottomSheetDialogFragment extends AppBottomSheetDialogFragment {
 
     public static class SubtitleTrackItem {
         public final int trackIndex;
@@ -44,14 +44,19 @@ public class SubtitleBottomSheetDialogFragment extends BottomSheetDialogFragment
         void onSelectTrack(int trackIndex);
         void onLoadExternalFile();
         void onToggleAiCaptions();
+        void onStopAiCaptions();
+        void onRegenerateAiCaptions();
         void onOffsetChanged(long newOffsetMs);
         void onOpenAppearance();
+        void onEditExportSubtitles();
+        void onOpenLanguageSettings();
         long getCurrentOffsetMs();
         int getCurrentTrackIndex();
         boolean isAiCaptionsActive();
         boolean isAiCaptionsGenerating();
         int getAiCaptionsPercent();
         Uri getExternalUri();
+        boolean hasSubtitleForEditing();
         List<SubtitleTrackItem> getAvailableTracks();
     }
 
@@ -65,26 +70,6 @@ public class SubtitleBottomSheetDialogFragment extends BottomSheetDialogFragment
 
     public void setListener(SubtitleDialogListener listener) {
         this.mListener = listener;
-    }
-
-    @Override
-    public int getTheme() {
-        return R.style.ThemeOverlay_App_BottomSheetDialog;
-    }
-
-    @NonNull
-    @Override
-    public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
-        BottomSheetDialog dialog = (BottomSheetDialog) super.onCreateDialog(savedInstanceState);
-        dialog.setOnShowListener(d -> {
-            View bottomSheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-            if (bottomSheet != null) {
-                BottomSheetBehavior<View> behavior = BottomSheetBehavior.from(bottomSheet);
-                behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
-                behavior.setSkipCollapsed(true);
-            }
-        });
-        return dialog;
     }
 
     @Nullable
@@ -111,7 +96,6 @@ public class SubtitleBottomSheetDialogFragment extends BottomSheetDialogFragment
         mTextDelayValue = view.findViewById(R.id.text_delay_value);
         updateDelayLabel();
 
-        // Timing Adjustment buttons
         View btnMinus500 = view.findViewById(R.id.button_delay_minus_500);
         if (btnMinus500 != null) btnMinus500.setOnClickListener(v -> adjustOffset(-500));
 
@@ -136,8 +120,36 @@ public class SubtitleBottomSheetDialogFragment extends BottomSheetDialogFragment
         View btnAppearance = view.findViewById(R.id.button_subtitle_appearance);
         if (btnAppearance != null) {
             btnAppearance.setOnClickListener(v -> {
-                if (mListener != null) mListener.onOpenAppearance();
                 dismiss();
+                if (mListener != null) mListener.onOpenAppearance();
+            });
+        }
+
+        View btnEdit = view.findViewById(R.id.button_subtitle_edit);
+        if (btnEdit != null) {
+            boolean canEdit = mListener != null && mListener.hasSubtitleForEditing();
+            btnEdit.setVisibility(canEdit ? View.VISIBLE : View.GONE);
+            btnEdit.setOnClickListener(v -> {
+                dismiss();
+                if (mListener != null) mListener.onEditExportSubtitles();
+            });
+        }
+
+        View btnRegenerate = view.findViewById(R.id.button_subtitle_regenerate);
+        if (btnRegenerate != null) {
+            boolean generating = mListener != null && mListener.isAiCaptionsGenerating();
+            btnRegenerate.setVisibility(generating ? View.GONE : View.VISIBLE);
+            btnRegenerate.setOnClickListener(v -> {
+                dismiss();
+                if (mListener != null) mListener.onRegenerateAiCaptions();
+            });
+        }
+
+        View btnLanguage = view.findViewById(R.id.button_subtitle_language_settings);
+        if (btnLanguage != null) {
+            btnLanguage.setOnClickListener(v -> {
+                dismiss();
+                if (mListener != null) mListener.onOpenLanguageSettings();
             });
         }
 
@@ -154,8 +166,8 @@ public class SubtitleBottomSheetDialogFragment extends BottomSheetDialogFragment
 
     private void updateDelayLabel() {
         if (mTextDelayValue != null) {
-            String sign = mCurrentOffset > 0 ? "+" : "";
-            mTextDelayValue.setText("Offset: " + sign + mCurrentOffset + " ms");
+            String formatted = (mCurrentOffset > 0 ? "+" : "") + mCurrentOffset;
+            mTextDelayValue.setText(getString(R.string.subtitle_offset_label, formatted));
         }
     }
 
@@ -166,46 +178,55 @@ public class SubtitleBottomSheetDialogFragment extends BottomSheetDialogFragment
 
         Context themedContext = new androidx.appcompat.view.ContextThemeWrapper(rootView.getContext(), R.style.Theme_FolderBrowser);
         LayoutInflater inflater = LayoutInflater.from(themedContext);
-        Context ctx = themedContext;
 
         int selectedTrack = mListener != null ? mListener.getCurrentTrackIndex() : Integer.MIN_VALUE;
         boolean aiActive = mListener != null && mListener.isAiCaptionsActive();
+        boolean generating = mListener != null && mListener.isAiCaptionsGenerating();
         Uri externalUri = mListener != null ? mListener.getExternalUri() : null;
 
-        // 1. "Off" item
-        boolean isOff = !aiActive && externalUri == null && (selectedTrack == Integer.MIN_VALUE || selectedTrack < 0);
-        addTrackRow(tracksContainer, inflater, ctx, "Off", null, null, isOff, () -> {
+        // 1. "Off"
+        boolean isOff = !aiActive && (selectedTrack == Integer.MIN_VALUE || selectedTrack < 0);
+        addTrackRow(tracksContainer, inflater, themedContext, getString(R.string.subtitles_off), null, null, isOff, () -> {
             if (mListener != null) mListener.onSelectTrack(Integer.MIN_VALUE);
             dismiss();
         });
 
-        // 2. Embedded tracks
+        // 2. Embedded / loaded Media3 tracks
         List<SubtitleTrackItem> tracks = mListener != null ? mListener.getAvailableTracks() : new ArrayList<>();
         for (SubtitleTrackItem track : tracks) {
-            boolean isSelected = !aiActive && externalUri == null && selectedTrack == track.trackIndex;
+            boolean isSelected = !aiActive && selectedTrack == track.trackIndex;
             String name = track.name != null ? track.name : ("Track " + (track.trackIndex + 1));
-            addTrackRow(tracksContainer, inflater, ctx, name, track.language, track.codec, isSelected, () -> {
+            addTrackRow(tracksContainer, inflater, themedContext, name, track.language, track.codec, isSelected, () -> {
                 if (mListener != null) mListener.onSelectTrack(track.trackIndex);
                 dismiss();
             });
         }
 
-        // 3. External Subtitle File
-        boolean isExtSelected = !aiActive && externalUri != null;
-        String extLabel = externalUri != null ? ("External: " + SubtitleUtils.getFileName(ctx, externalUri)) : "Load external subtitle file…";
-        addTrackRow(tracksContainer, inflater, ctx, extLabel, "File", "EXT", isExtSelected, () -> {
+        // 3. External Subtitle File action
+        String extTitle = externalUri != null ? "Replace external subtitle…" : "Load external subtitle file…";
+        String extSub = externalUri != null ? SubtitleUtils.getFileName(themedContext, externalUri) : "SRT, VTT, ASS, TTML";
+        addTrackRow(tracksContainer, inflater, themedContext, extTitle, extSub, "FILE", false, () -> {
             if (mListener != null) mListener.onLoadExternalFile();
             dismiss();
         });
 
         // 4. Offline AI Captions (Whisper)
-        boolean generating = mListener != null && mListener.isAiCaptionsGenerating();
         int percent = mListener != null ? mListener.getAiCaptionsPercent() : 0;
-        String aiLabel = generating ? ("Offline AI Captions (" + percent + "%)") : "Offline AI Captions (Whisper)";
-        Prefs prefs = new Prefs(ctx);
-        String subDetails = (prefs.captionTranslate ? "Translate to English" : "Original speech") + " • 99 languages";
-        addTrackRow(tracksContainer, inflater, ctx, aiLabel, subDetails, "AI", aiActive, () -> {
-            if (mListener != null) mListener.onToggleAiCaptions();
+        Prefs prefs = new Prefs(themedContext);
+        String aiTitle = generating
+                ? "Stop AI Captions (" + percent + "%)"
+                : "Offline AI Captions (Whisper)";
+        String aiDetails = generating
+                ? "Tap to cancel generation"
+                : ((prefs.captionTranslate ? "Translate to English" : "Original speech") + " • 99 languages");
+        addTrackRow(tracksContainer, inflater, themedContext, aiTitle, aiDetails, generating ? "STOP" : "AI", aiActive || generating, () -> {
+            if (mListener != null) {
+                if (generating) {
+                    mListener.onStopAiCaptions();
+                } else {
+                    mListener.onToggleAiCaptions();
+                }
+            }
             dismiss();
         });
     }
@@ -214,13 +235,12 @@ public class SubtitleBottomSheetDialogFragment extends BottomSheetDialogFragment
                              String title, String subtitle, String badge, boolean isSelected, Runnable onClick) {
         View row = inflater.inflate(R.layout.item_subtitle_track, parent, false);
         MaterialCardView card = row.findViewById(R.id.card_track);
-        RadioButton radio = row.findViewById(R.id.radio_track_selected);
+        ImageView iconSelected = row.findViewById(R.id.icon_track_selected);
         TextView textName = row.findViewById(R.id.text_track_name);
         TextView textDetails = row.findViewById(R.id.text_track_details);
         TextView textBadge = row.findViewById(R.id.text_track_badge);
 
         textName.setText(title);
-        radio.setChecked(isSelected);
 
         if (subtitle != null && !subtitle.isEmpty()) {
             textDetails.setText(subtitle);
@@ -236,16 +256,25 @@ public class SubtitleBottomSheetDialogFragment extends BottomSheetDialogFragment
             textBadge.setVisibility(View.GONE);
         }
 
+        int accent = DinoTheme.color(ctx);
         if (isSelected) {
-            card.setStrokeColor(ContextCompat.getColor(ctx, R.color.player_accent));
+            iconSelected.setImageResource(R.drawable.ic_check_circle_24dp);
+            ImageViewCompat.setImageTintList(iconSelected, ColorStateList.valueOf(accent));
+            card.setStrokeColor(accent);
             card.setStrokeWidth(Utils.dpToPx(2));
-            card.setCardBackgroundColor(0x223DDC84);
+            card.setCardBackgroundColor(DinoTheme.soft(ctx));
+            if (textBadge.getVisibility() == View.VISIBLE) {
+                textBadge.setTextColor(accent);
+            }
         } else {
+            iconSelected.setImageResource(R.drawable.ic_check_circle_outline_24dp);
+            ImageViewCompat.setImageTintList(iconSelected, ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.app_text_muted)));
             card.setStrokeColor(ContextCompat.getColor(ctx, R.color.app_border));
             card.setStrokeWidth(Utils.dpToPx(1));
             card.setCardBackgroundColor(ContextCompat.getColor(ctx, R.color.app_surface));
         }
 
+        AppBottomSheetHelper.styleLandscapeTrackRow(card, isSelected);
         card.setOnClickListener(v -> onClick.run());
         parent.addView(row);
     }

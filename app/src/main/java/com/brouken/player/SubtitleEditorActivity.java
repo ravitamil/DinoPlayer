@@ -156,7 +156,9 @@ public final class SubtitleEditorActivity extends AppCompatActivity {
     private void handleBackPressed() {
         if(busy)return;
         if(!dirty) { finish();return; }
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this).setMessage("Save subtitle changes?").setPositiveButton("Save",(d,w)->save())
+        new DinoAlert(this, R.drawable.ic_subtitles_24dp, AlertDialog.BUTTON_NEGATIVE)
+                .setTitle("Save subtitle changes?")
+                .setMessage("Discarding will delete your unsaved edits.").setPositiveButton("Save",(d,w)->save())
                 .setNegativeButton("Discard",(d,w)-> { io.execute(()->draft.delete());finish(); }).setNeutralButton("Keep editing",null).show();
     }
     @Override protected void onSaveInstanceState(Bundle out) {

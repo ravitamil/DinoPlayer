@@ -25,3 +25,9 @@ Native dependency distributions can include additional transitive notices. Their
 DinoPlayer is distributed as source with Gradle build files; there is no licence restriction against modifying it or rebuilding with replacement libraries. Install the pinned runtime with `python tools/bootstrap_runtime.py`, or rebuild the matching upstream runtime from its linked source. The official bootstrap AAR SHA-256 is `633c24321e06b1fe79feafa03ea16cbc0f8a286641e2da3559bac91bdb13bd96` (50,129,134 bytes).
 
 The source/build references above provide upstream FFmpeg, FFmpegKit, ExoPlayer codec extensions and Sherpa implementations. If you redistribute changed native binaries, retain the corresponding licences/notices and provide the matching source/build changes. Full model inputs are intentionally excluded from Git; the pinned vendor revisions and byte-transform reproduction scripts are available under tools/.
+
+## Cactus Compute
+
+The ARM64 Whistle bridge links the Cactus 4.2.2 Android runtime under Apache-2.0.
+[Runtime source and binaries](https://huggingface.co/Cactus-Compute/cactus/tree/d5ad8824d2f5305114f9b2eceb1e7c682b4edfc1/releases/4.2.2).
+See assets/licenses/Cactus-Apache-2.0.txt. Speech model weights are separate optional downloads.

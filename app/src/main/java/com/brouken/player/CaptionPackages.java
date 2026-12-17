@@ -63,7 +63,7 @@ public final class CaptionPackages {
     public void select(CaptionPack pack) { prefs.edit().putString("selected",pack.id).apply(); }
     private File installedDir(CaptionPack pack) {
         File dir = new File(context.getNoBackupFilesDir(), "caption-packs/" + pack.id);
-        if (dir.exists()) return dir;
+        if (pack != CaptionPack.MULTILINGUAL || dir.exists()) return dir;
         File legacy = new File(context.getNoBackupFilesDir(), "caption-packs/hindi-base-translate-v1");
         if (legacy.exists()) return legacy;
         return dir;
@@ -221,23 +221,10 @@ public final class CaptionPackages {
                 File input=new File(source,asset.name);
                 VerifiedModelFiles.verify(input,asset.bytes,asset.sha256);
                 File output=new File(stage,asset.name);
-                if(pack.aligned && asset.name.equals("decoder.onnx")) {
-                    JSONObject patch;
-                    try(InputStream in=context.getAssets().open("caption_patches/english-decoder.json")) {
-                        ByteArrayOutputStream json=new ByteArrayOutputStream(); VerifiedModelFiles.copy(in,json);
-                        patch=new JSONObject(json.toString("UTF-8"));
-                    }
-                    try(InputStream head=context.getAssets().open("caption_patches/english-decoder-head.bin");
-                        InputStream tail=context.getAssets().open("caption_patches/english-decoder-tail.bin")) {
-                        VerifiedModelFiles.patch(input,output,patch.getLong("source_start"),patch.getLong("source_end"),head,tail);
-                    }
-                    VerifiedModelFiles.verify(output,patch.getLong("target_size"),patch.getString("target_sha256"));
-                } else {
-                    try(InputStream in=new FileInputStream(input); FileOutputStream out=new FileOutputStream(output)) {
+                try(InputStream in=new FileInputStream(input); FileOutputStream out=new FileOutputStream(output)) {
                         VerifiedModelFiles.copy(in,out); out.getFD().sync();
                     }
-                    VerifiedModelFiles.verify(output,asset.bytes,asset.sha256);
-                }
+                VerifiedModelFiles.verify(output,asset.bytes,asset.sha256);
             }
             if(!new File(stage,"ready").createNewFile())throw new IOException("Cannot finish subtitle installation");
             synchronized(this) {
@@ -272,7 +259,10 @@ public final class CaptionPackages {
     }
     public synchronized void remove(CaptionPack pack) throws IOException {
         if((users.get(pack.id) == null ? 0 : users.get(pack.id))>0)throw new IOException("Close the playing video before removing its subtitle pack.");
-        cancel(pack); deleteFlat(installedDir(pack));
+        File target = installedDir(pack);
+        cancel(pack);
+        deleteFlat(target);
+        if (target.exists()) throw new IOException("Could not remove all model files. Please retry.");
     }
     private static void deleteFlat(File directory) {
         File[] files=directory.listFiles();

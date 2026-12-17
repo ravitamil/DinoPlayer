@@ -36,7 +36,7 @@
                 android:layout_height="24dp"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_folder_24dp"
-                app:tint="@color/green" />
+                app:tint="?attr/colorPrimary" />
         </FrameLayout>
 
         <LinearLayout
@@ -70,7 +70,18 @@
         android:layout_height="1dp"
         android:background="@color/app_border"
         android:alpha="0.4"
-        android:layout_marginBottom="12dp" />
+        android:layout_marginBottom="8dp" />
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:overScrollMode="ifContentScrolls">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
 
     <!-- Option: All Folders -->
     <LinearLayout
@@ -132,7 +143,7 @@
             android:layout_height="wrap_content"
             android:clickable="false"
             android:focusable="false"
-            android:buttonTint="@color/green" />
+            android:buttonTint="?attr/colorPrimary" />
     </LinearLayout>
 
     <!-- Option: Selected Folders Only -->
@@ -160,7 +171,7 @@
                 android:layout_height="22dp"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_check_circle_outline_24dp"
-                app:tint="@color/green" />
+                app:tint="?attr/colorPrimary" />
         </FrameLayout>
 
         <LinearLayout
@@ -195,7 +206,10 @@
             android:layout_height="wrap_content"
             android:clickable="false"
             android:focusable="false"
-            android:buttonTint="@color/green" />
+            android:buttonTint="?attr/colorPrimary" />
     </LinearLayout>
+
+    </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 
 </LinearLayout>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="player_play_pause_size">58dp</dimen>
+    <dimen name="player_skip_button_size">42dp</dimen>
+    <dimen name="player_skip_margin">24dp</dimen>
+    <dimen name="player_top_bar_height">48dp</dimen>
+</resources>

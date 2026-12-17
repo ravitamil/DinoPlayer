@@ -55,36 +55,69 @@ public class SettingsActivity extends AppCompatActivity {
     private final List<String> mDiscoveredFolders = new ArrayList<>();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final android.os.Handler packageHandler = new android.os.Handler(android.os.Looper.getMainLooper());
-    private final java.util.Map<String, TextView> packageSummaries = new java.util.HashMap<>();
-    private final java.util.Map<String, android.widget.ProgressBar> packageProgress = new java.util.HashMap<>();
+    private final java.util.Map<String, View> modelRows = new java.util.HashMap<>();
     private boolean showingPackages;
     private boolean cacheClearing;
     private final Runnable refreshPackages = new Runnable() {
         @Override public void run() {
             if (!showingPackages) return;
             CaptionPackages manager = CaptionPackages.get(SettingsActivity.this);
+            long total = 0;
+            int installed = 0;
+            boolean busy = false;
+            String active = "No model selected";
             for (CaptionPack pack : CaptionPack.ALL) {
                 CaptionPackages.State state = manager.state(pack);
-                packageSummaries.get(pack.id).setText(state.text);
-                ((View)packageSummaries.get(pack.id).getParent()).setContentDescription(pack.title + ", " + state.text);
-                android.widget.ProgressBar progress = packageProgress.get(pack.id);
+                boolean selected = state.installed && manager.selected() == pack;
+                boolean unsupported = pack == CaptionPack.WHISTLE && !Whistle.supported();
+                if (state.installed) {
+                    installed++;
+                    total += pack.downloadBytes();
+                    if (selected) active = "In use \u00b7 " + modelTitle(pack);
+                }
+                View row = modelRows.get(pack.id);
+                TextView summary = row.findViewById(R.id.model_summary);
+                TextView size = row.findViewById(R.id.model_size);
+                android.widget.ImageView icon = row.findViewById(R.id.model_icon);
+                int accent = DinoTheme.color(SettingsActivity.this);
+                int muted = getResources().getColor(R.color.app_text_secondary);
+                String message = pack.languages();
+                if (state.downloading || (!state.installed && !state.text.startsWith("Tap to download"))) {
+                    message += "\n" + state.text;
+                } else if (unsupported) message = "Requires Android 8 or newer on ARM64";
+                summary.setText(message);
+                size.setText(selected ? "Active" : state.installed ? "Installed" :
+                        android.text.format.Formatter.formatShortFileSize(SettingsActivity.this,pack.downloadBytes()));
+                size.setTextColor(selected ? accent : muted);
+                icon.setImageResource(state.installed ? R.drawable.ic_check_circle_24dp :
+                        state.downloading ? android.R.drawable.ic_menu_close_clear_cancel : R.drawable.ic_model_download);
+                icon.setColorFilter(unsupported || (state.installed && !selected) ? muted : accent);
+                row.setContentDescription(modelTitle(pack) + ", " + message + ", " + size.getText()
+                        + (state.installed ? ", manage model" : state.downloading || unsupported ? "" : ", download"));
+                android.widget.ProgressBar progress = row.findViewById(R.id.model_progress);
                 progress.setVisibility(state.downloading ? View.VISIBLE : View.GONE);
                 progress.setIndeterminate(state.verifying);
                 progress.setProgress(state.percent);
+                busy |= state.downloading;
             }
-            packageHandler.postDelayed(this, 1000);
+            ((TextView)findViewById(R.id.model_storage)).setText(installed + (installed == 1 ? " model" : " models")
+                    + " \u00b7 " + android.text.format.Formatter.formatShortFileSize(SettingsActivity.this,total));
+            ((TextView)findViewById(R.id.active_model)).setText(active);
+            if (busy) packageHandler.postDelayed(this, 1000);
         }
     };
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        DinoTheme.apply(this);
         setContentView(R.layout.activity_settings);
 
         mPrefs = new Prefs(this);
 
         initViews();
         initAutomaticCaptions();
+        new SettingsSections(this);
         findViewById(R.id.row_subtitle_appearance).setOnClickListener(v->SubtitleAppearanceSettings.show(this,this::updateSubtitleAppearanceSummary));
         updateSubtitleAppearanceSummary();
         if(savedInstanceState==null && getIntent().getBooleanExtra("subtitle_appearance",false))
@@ -99,6 +132,7 @@ public class SettingsActivity extends AppCompatActivity {
         updateStoragePermissionStatus();
         updateSummaries();
         showingPackages = true;
+        refreshCacheSize();
         packageHandler.removeCallbacks(refreshPackages);
         packageHandler.post(refreshPackages);
     }
@@ -193,14 +227,8 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void initAutomaticCaptions() {
-        android.widget.LinearLayout rows=findViewById(R.id.caption_pack_rows);
-        SwitchMaterial toggle=new SwitchMaterial(this);
-        toggle.setText("Generate subtitles for new videos");toggle.setTextSize(16);
-        toggle.setMinHeight(Utils.dpToPx(56));toggle.setChecked(CaptionAutoJobs.enabled(this));
-        rows.addView(toggle,0);
-        TextView hint=new TextView(this);hint.setTextSize(14);
-        hint.setText("Automatically generate subtitles for new videos in the background using on-device AI.");
-        rows.addView(hint,1);
+        SwitchMaterial toggle=findViewById(R.id.automatic_captions);
+        toggle.setChecked(CaptionAutoJobs.enabled(this));
         toggle.setOnCheckedChangeListener((button,on) -> {
             CaptionAutoJobs.setEnabled(this,on);
             if(on && CaptionAutoJobs.canDiscover(this))executor.execute(() -> {
@@ -250,13 +278,15 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void updateSummaries() {
-        String langDisplay = getLanguageDisplayName(mPrefs.captionLanguage);
-        if (mPrefs.captionTranslate) {
+        CaptionPack pack = CaptionPackages.get(this).selected();
+        findViewById(R.id.row_caption_translate).setVisibility(pack.whisper() ? View.VISIBLE : View.GONE);
+        String langDisplay = "auto".equals(mPrefs.captionLanguage) ? "Auto-detect" : getLanguageDisplayName(mPrefs.captionLanguage);
+        if (pack.whisper() && mPrefs.captionTranslate) {
             langDisplay = langDisplay + " → English";
         }
         TextView textLang = findViewById(R.id.text_caption_language);
         if (textLang != null) {
-            textLang.setText(langDisplay);
+            textLang.setText(pack.title + " / " + langDisplay);
         }
         if (mPrefs.scanOnlyIncluded) {
             textScanModeSummary.setText("Selected folders only");
@@ -296,8 +326,10 @@ public class SettingsActivity extends AppCompatActivity {
             BottomSheetDialog sheetDialog = new BottomSheetDialog(this, R.style.ThemeOverlay_App_BottomSheetDialog);
             View sheet = LayoutInflater.from(this).inflate(R.layout.sheet_subtitle_language, null);
             sheetDialog.setContentView(sheet);
-            sheetDialog.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+            AppBottomSheetHelper.attach(sheetDialog, sheet);
 
+            CaptionPack selected = CaptionPackages.get(this).selected();
+            sheet.findViewById(R.id.row_sheet_translate).setVisibility(selected.whisper() ? View.VISIBLE : View.GONE);
             SwitchMaterial sheetSwitchTranslate = sheet.findViewById(R.id.switch_sheet_translate);
             SwitchMaterial mainSwitchTranslate = findViewById(R.id.switch_caption_translate);
             if (sheetSwitchTranslate != null) {
@@ -318,7 +350,7 @@ public class SettingsActivity extends AppCompatActivity {
             recycler.setLayoutManager(new LinearLayoutManager(this));
 
             List<LanguageOption> options = new ArrayList<>();
-            options.add(new LanguageOption("auto", "Auto-detect language (Recommended)", "Automatically detects speech across 99 languages", "", true));
+            options.add(new LanguageOption("auto", "Auto-detect language (Recommended)", selected.languages(), "", true));
             options.add(new LanguageOption("en", "English", "English speech transcription", "EN", false));
             options.add(new LanguageOption("hi", "Hindi (हिन्दी)", "Hindi speech transcription", "HI", false));
             options.add(new LanguageOption("es", "Spanish (Español)", "Spanish speech transcription", "ES", false));
@@ -334,6 +366,14 @@ public class SettingsActivity extends AppCompatActivity {
             options.add(new LanguageOption("te", "Telugu (తెలుగు)", "Telugu speech transcription", "TE", false));
             options.add(new LanguageOption("bn", "Bengali (বাংলা)", "Bengali speech transcription", "BN", false));
 
+            options.add(new LanguageOption("it","Italian","Italian transcription","IT",false));
+            options.add(new LanguageOption("nl","Dutch","Dutch transcription","NL",false));
+            options.add(new LanguageOption("pl","Polish","Polish transcription","PL",false));
+            if (selected == CaptionPack.SENSE) options.add(new LanguageOption("yue","Cantonese","Cantonese transcription","YUE",false));
+            for (int i=options.size()-1;i>=0;i--) {
+                String code=options.get(i).code;
+                if (!selected.effectiveLanguage(code).equals(code)) options.remove(i);
+            }
             recycler.setAdapter(new RecyclerView.Adapter<RecyclerView.ViewHolder>() {
                 @NonNull
                 @Override
@@ -384,40 +424,27 @@ public class SettingsActivity extends AppCompatActivity {
             sheetDialog.show();
         });
         android.widget.LinearLayout rows = findViewById(R.id.caption_pack_rows);
-        int padding = Utils.dpToPx(16);
         for (CaptionPack pack : CaptionPack.ALL) {
-            android.widget.LinearLayout row = new android.widget.LinearLayout(this);
-            row.setOrientation(android.widget.LinearLayout.VERTICAL);
-            row.setPadding(padding, padding, padding, padding);
-            row.setBackgroundResource(R.drawable.library_row_background);
-            android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(-1, -2);
-            params.bottomMargin = Utils.dpToPx(8);
-            row.setLayoutParams(params);
-            TextView title = new TextView(this);
-            title.setText(pack.title + " · " + (pack.downloadBytes()/1000000) + " MB");
-            title.setTextSize(16);
-            title.setTextColor(getResources().getColor(R.color.app_text));
-            row.addView(title);
-            TextView summary = new TextView(this);
-            summary.setTextColor(getResources().getColor(R.color.app_text_secondary));
-            summary.setTextSize(13);
-            summary.setPadding(0, Utils.dpToPx(6), 0, Utils.dpToPx(8));
-            row.addView(summary);
-            packageSummaries.put(pack.id, summary);
-            android.widget.ProgressBar progress = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-            progress.setMax(100);
-            progress.setProgressTintList(android.content.res.ColorStateList.valueOf(getResources().getColor(R.color.player_accent)));
-            row.addView(progress, new android.widget.LinearLayout.LayoutParams(-1, Utils.dpToPx(4)));
-            packageProgress.put(pack.id, progress);
-            row.setContentDescription(pack.title + ", manage offline package");
+            if (rows.getChildCount() > 0) {
+                View divider = new View(this);
+                divider.setBackgroundResource(R.color.app_border);
+                android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(-1,1);
+                params.setMarginStart(Utils.dpToPx(16));
+                rows.addView(divider,params);
+            }
+            View row = getLayoutInflater().inflate(R.layout.row_speech_model, rows, false);
+            ((TextView)row.findViewById(R.id.model_title)).setText(modelTitle(pack));
+            android.widget.ProgressBar progress = row.findViewById(R.id.model_progress);
+            progress.setProgressTintList(android.content.res.ColorStateList.valueOf(DinoTheme.color(this)));
+            modelRows.put(pack.id, row);
             row.setFocusable(true);
             row.setOnClickListener(view -> managePackage(pack));
             rows.addView(row);
         }
         findViewById(R.id.button_clear_cache).setOnClickListener(view -> {
             if (cacheClearing) return;
-            new com.google.android.material.dialog.MaterialAlertDialogBuilder(this).setTitle("Clear cache?")
-                    .setMessage("Your videos, watch history, and installed subtitle packs will not be affected. Cached thumbnails and subtitles will be cleared.")
+            DinoAlert.destructive(this).setTitle("Clear cache?")
+                    .setMessage("Remove cached thumbnails and subtitles from this device. Your videos, saved edits, watch history and downloaded models will stay.")
                     .setPositiveButton("Clear cache", (dialog, which) -> {
                         cacheClearing = true;
                         view.setEnabled(false);
@@ -425,6 +452,7 @@ public class SettingsActivity extends AppCompatActivity {
                             cacheClearing = false;
                             if (!isDestroyed()) {
                                 view.setEnabled(true);
+                                refreshCacheSize();
                                 Toast.makeText(this, "Cache cleared", Toast.LENGTH_SHORT).show();
                             }
                         }));
@@ -432,26 +460,105 @@ public class SettingsActivity extends AppCompatActivity {
         });
     }
 
+    private static String modelTitle(CaptionPack pack) {
+        return pack.title.replace(" (multilingual)", "");
+    }
+
+    private void refreshCacheSize() {
+        executor.execute(() -> {
+            long bytes = 0;
+            for (String path : new String[]{"video_previews", "subtitles"}) {
+                java.io.File[] files = new java.io.File(getCacheDir(), path).listFiles();
+                if (files == null) continue;
+                for (java.io.File file : files) {
+                    if (file.isFile()) bytes += file.length();
+                    else if (file.getName().startsWith("job-")) {
+                        java.io.File[] parts = file.listFiles();
+                        if (parts != null) for (java.io.File part : parts) if (part.isFile()) bytes += part.length();
+                    }
+                }
+            }
+            String size = android.text.format.Formatter.formatShortFileSize(this,bytes);
+            runOnUiThread(() -> {
+                if (!isDestroyed()) ((TextView)findViewById(R.id.cache_storage)).setText("Cache \u00b7 " + size);
+            });
+        });
+    }
+
+    private void updateModels() {
+        packageHandler.removeCallbacks(refreshPackages);
+        packageHandler.post(refreshPackages);
+    }
+
+    private void selectModel(CaptionPack pack) {
+        CaptionPackages.get(this).select(pack);
+        mPrefs.updateCaptionLanguage(pack.effectiveLanguage(mPrefs.captionLanguage));
+        updateSummaries();
+        packageHandler.removeCallbacks(refreshPackages);
+        refreshPackages.run();
+        setResult(RESULT_OK);
+    }
+
+    private void confirmRemoval(CaptionPack pack) {
+        CaptionPackages manager = CaptionPackages.get(this);
+        DinoAlert.destructive(this)
+                .setTitle("Remove " + pack.title + "?")
+                .setMessage("You can download this model again. Your videos and saved subtitles will stay.")
+                .setNegativeButton(android.R.string.cancel,null)
+                .setPositiveButton("Remove",(d,w) -> {
+                    try {
+                        manager.remove(pack);
+                        updateModels();
+                        if (manager.selected()==pack) {
+                            CaptionPack fallback = CaptionPack.MULTILINGUAL;
+                            for (CaptionPack other:CaptionPack.ALL) {
+                                if (manager.isInstalled(other)) { fallback=other; break; }
+                            }
+                            selectModel(fallback);
+                        }
+                    } catch (java.io.IOException e) { Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show(); }
+                }).show();
+    }
+
     private void managePackage(CaptionPack pack) {
         CaptionPackages manager = CaptionPackages.get(this);
         CaptionPackages.State state = manager.state(pack);
+        if (!state.installed && !state.downloading && pack == CaptionPack.WHISTLE && !Whistle.supported()) {
+            Toast.makeText(this,"Whistle requires Android 8+ on ARM64",Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (state.installed) {
+            boolean active = manager.selected()==pack;
+            androidx.appcompat.app.AlertDialog.Builder dialog =
+                    new DinoAlert(this, R.drawable.ic_subtitles_24dp, android.content.DialogInterface.BUTTON_NEUTRAL)
+                            .setTitle(pack.title)
+                            .setMessage(pack.languages() + (pack.whisper() ? "" :
+                                    "\nTranscription only. English translation is available with Whisper."))
+                            .setNegativeButton(android.R.string.cancel,null)
+                            .setNeutralButton("Remove", (d,w) -> confirmRemoval(pack));
+            if (!active) dialog.setPositiveButton("Use model",(d,w) -> selectModel(pack));
+            dialog.show();
+            return;
+        }
         if (state.verifying) {
             Toast.makeText(this, "Please wait for verification to finish", Toast.LENGTH_SHORT).show();
-        } else if (state.downloading || state.installed) {
-            String action = state.installed ? "Remove package" : "Cancel download";
-            new com.google.android.material.dialog.MaterialAlertDialogBuilder(this).setTitle(pack.title).setMessage(state.installed
-                    ? "Remove this offline pack? Your videos and watch history will stay." : "Cancel this download? You can download it again later.")
-                    .setPositiveButton(action, (dialog, which) -> {
-                        try { if (state.installed) manager.remove(pack); else manager.cancel(pack); }
-                        catch (java.io.IOException e) { Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show(); }
-                    }).setNegativeButton(android.R.string.cancel,null).show();
+        } else if (state.downloading) {
+            DinoAlert.destructive(this)
+                    .setTitle("Cancel download?")
+                    .setMessage("The partial " + modelTitle(pack) + " download will be removed.")
+                    .setPositiveButton("Cancel download",(dialog,which) -> {
+                        try { manager.cancel(pack); updateModels(); }
+                        catch (java.io.IOException e) { Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show(); }
+                    }).setNegativeButton("Continue",null).show();
         } else {
-            final boolean[] mobileData = {false};
-            new com.google.android.material.dialog.MaterialAlertDialogBuilder(this).setTitle("Download " + pack.title + "?")
-                    .setMultiChoiceItems(new String[]{"Allow mobile data (" + pack.downloadBytes()/1000000 + " MB)"},
-                            new boolean[]{false}, (dialog, which, checked) -> mobileData[0] = checked)
+            android.widget.CheckBox mobileData = new androidx.appcompat.widget.AppCompatCheckBox(this);
+            mobileData.setText("Allow mobile data");
+            DinoAlert.action(this, R.drawable.ic_model_download).setTitle("Download " + modelTitle(pack) + "?")
+                    .setMessage(android.text.format.Formatter.formatShortFileSize(this, pack.downloadBytes())
+                            + " over Wi-Fi. You can remove the model at any time.")
+                    .setView(mobileData)
                     .setPositiveButton("Download", (dialog, which) -> {
-                        try { manager.start(pack, mobileData[0]); }
+                        try { manager.start(pack, mobileData.isChecked()); updateModels(); }
                         catch (java.io.IOException e) { Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show(); }
                     }).setNegativeButton(android.R.string.cancel,null).show();
         }
@@ -474,7 +581,7 @@ public class SettingsActivity extends AppCompatActivity {
         BottomSheetDialog sheetDialog = new BottomSheetDialog(this, R.style.ThemeOverlay_App_BottomSheetDialog);
         View sheet = LayoutInflater.from(this).inflate(R.layout.sheet_scan_mode, null);
         sheetDialog.setContentView(sheet);
-        sheetDialog.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+        AppBottomSheetHelper.attach(sheetDialog, sheet);
 
         View optionAll = sheet.findViewById(R.id.option_scan_all);
         View optionIncluded = sheet.findViewById(R.id.option_scan_included);
@@ -522,8 +629,7 @@ public class SettingsActivity extends AppCompatActivity {
         BottomSheetDialog sheetDialog = new BottomSheetDialog(this, R.style.ThemeOverlay_App_BottomSheetDialog);
         View sheet = LayoutInflater.from(this).inflate(R.layout.sheet_folder_manager, null);
         sheetDialog.setContentView(sheet);
-        sheetDialog.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
-        sheetDialog.getBehavior().setSkipCollapsed(true);
+        AppBottomSheetHelper.attach(sheetDialog, sheet);
 
         TextView textTitle = sheet.findViewById(R.id.text_sheet_folder_title);
         TextView textSubtitle = sheet.findViewById(R.id.text_sheet_folder_subtitle);
@@ -579,8 +685,7 @@ public class SettingsActivity extends AppCompatActivity {
         BottomSheetDialog sheetDialog = new BottomSheetDialog(this, R.style.ThemeOverlay_App_BottomSheetDialog);
         View sheet = LayoutInflater.from(this).inflate(R.layout.sheet_folder_manager, null);
         sheetDialog.setContentView(sheet);
-        sheetDialog.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
-        sheetDialog.getBehavior().setSkipCollapsed(true);
+        AppBottomSheetHelper.attach(sheetDialog, sheet);
 
         TextView textTitle = sheet.findViewById(R.id.text_sheet_folder_title);
         TextView textSubtitle = sheet.findViewById(R.id.text_sheet_folder_subtitle);
@@ -595,10 +700,13 @@ public class SettingsActivity extends AppCompatActivity {
 
         recycler.setLayoutManager(new LinearLayoutManager(this));
 
-        FolderFilterAdapter filterAdapter = new FolderFilterAdapter(mDiscoveredFolders, mPrefs.excludedFolders);
+        List<String> choices = new ArrayList<>(mPrefs.excludedFolders);
+        for (String path : mDiscoveredFolders) if (!choices.contains(path)) choices.add(path);
+        ((TextView) sheet.findViewById(R.id.empty_folder_hint)).setText("No video folders are available to exclude.");
+        FolderFilterAdapter filterAdapter = new FolderFilterAdapter(choices, mPrefs.excludedFolders);
         recycler.setAdapter(filterAdapter);
 
-        if (mDiscoveredFolders.isEmpty()) {
+        if (choices.isEmpty()) {
             emptyState.setVisibility(View.VISIBLE);
             recycler.setVisibility(View.GONE);
         } else {
@@ -640,10 +748,10 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void showAllFilesAccessRationale() {
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle("Storage Access")
-                .setMessage("To find videos in hidden and protected folders, please enable 'All files access' for Just Player in system settings.")
-                .setPositiveButton("Open Settings", (dialog, which) -> openAllFilesAccessSettings())
+        DinoAlert.action(this, R.drawable.ic_folder_open_24dp)
+                .setTitle("Allow file access?")
+                .setMessage("Enable All files access for DinoPlayer in system settings to scan hidden folders.")
+                .setPositiveButton("Open settings", (dialog, which) -> openAllFilesAccessSettings())
                 .setNegativeButton("Cancel", null)
                 .show();
     }

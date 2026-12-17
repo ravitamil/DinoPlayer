@@ -56,7 +56,7 @@
                     android:layout_height="30dp"
                     android:layout_gravity="center"
                     android:src="@drawable/ic_folder_24dp"
-                    app:tint="@color/green" />
+                    app:tint="?attr/colorPrimary" />
 
             </FrameLayout>
 

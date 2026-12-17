@@ -14,12 +14,13 @@
         <attr name="yt_icon" format="reference" />
     </declare-styleable>
 
-    <color name="dtpv_yt_tap_circle_color">#18FFFFFF</color>
-    <color name="dtpv_yt_background_circle_color">#20EEEEEE</color>
+    <color name="dtpv_yt_tap_circle_color">#22FFFFFF</color>
+    <color name="dtpv_yt_background_circle_color">#38000000</color>
     <dimen name="dtpv_yt_arc_size">40dp</dimen>
 
     <style name="YTOSecondsTextAppearance">
-        <item name="android:textSize">12sp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textColor">@android:color/white</item>
     </style>
 

@@ -31,6 +31,9 @@ public class MediaScanner {
         public final long duration;
         public final boolean isHidden;
 
+        int width, height;
+        float fps;
+
         public VideoItem(Uri uri, String name, String path, long size, long dateAdded, long duration, boolean isHidden) {
             this.uri = uri;
             this.name = name;
@@ -243,7 +246,8 @@ public class MediaScanner {
     }
 
     private static void scanMediaStore(Context context, Prefs prefs, Map<String, VideoFolder> folderMap, Set<String> allFolderPathsSet) {
-        final String[] projection = new String[]{
+        String[] projection = new String[]{
+                MediaStore.Video.Media.WIDTH, MediaStore.Video.Media.HEIGHT,
                 MediaStore.Video.Media._ID,
                 MediaStore.Video.Media.DISPLAY_NAME,
                 MediaStore.Video.Media.SIZE,
@@ -254,6 +258,10 @@ public class MediaScanner {
                 MediaStore.Video.Media.DATA
         };
 
+        if (android.os.Build.VERSION.SDK_INT >= 23) {
+            projection = java.util.Arrays.copyOf(projection, projection.length + 1);
+            projection[projection.length - 1] = MediaStore.Video.Media.CAPTURE_FRAMERATE;
+        }
         final String sortOrder = MediaStore.Video.Media.DATE_MODIFIED + " DESC";
 
         try (Cursor cursor = context.getContentResolver().query(
@@ -268,6 +276,10 @@ public class MediaScanner {
                 int nameCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DISPLAY_NAME);
                 int sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE);
                 int dateCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_MODIFIED);
+                int widthCol = cursor.getColumnIndex(MediaStore.Video.Media.WIDTH);
+                int heightCol = cursor.getColumnIndex(MediaStore.Video.Media.HEIGHT);
+                int fpsCol = android.os.Build.VERSION.SDK_INT >= 23
+                        ? cursor.getColumnIndex(MediaStore.Video.Media.CAPTURE_FRAMERATE) : -1;
                 int durCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DURATION);
                 int bucketIdCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.BUCKET_ID);
                 int bucketNameCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.BUCKET_DISPLAY_NAME);
@@ -320,6 +332,9 @@ public class MediaScanner {
 
                     Uri contentUri = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id);
                     VideoItem videoItem = new VideoItem(contentUri, name, dataPath, size, dateModified, duration, isHidden);
+                    if (widthCol >= 0) videoItem.width = cursor.getInt(widthCol);
+                    if (heightCol >= 0) videoItem.height = cursor.getInt(heightCol);
+                    if (fpsCol >= 0) videoItem.fps = cursor.getFloat(fpsCol);
                     folder.addVideo(videoItem);
                 }
             }

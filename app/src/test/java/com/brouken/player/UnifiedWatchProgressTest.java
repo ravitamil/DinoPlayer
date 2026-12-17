@@ -29,7 +29,15 @@ public class UnifiedWatchProgressTest {
     @Before
     public void setup() {
         context = ApplicationProvider.getApplicationContext();
+        // Robolectric resets SQLite connections between tests, but the Room singleton can survive.
+        org.robolectric.util.ReflectionHelpers.setStaticField(AppDatabase.class, "INSTANCE", null);
         AppDatabase.getInstance(context).watchProgressDao().deleteAll();
+    }
+
+    @org.junit.After
+    public void closeDatabase() {
+        AppDatabase.getInstance(context).close();
+        org.robolectric.util.ReflectionHelpers.setStaticField(AppDatabase.class, "INSTANCE", null);
     }
 
     @Test

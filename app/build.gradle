@@ -29,13 +29,16 @@ android {
         disable += 'MissingTranslation'
     }
     androidResources {
-        noCompress 'onnx'
+        ignoreAssetsPattern '!*.onnx:!*.cact:!caption_patches:!sherpa:!.svn:!.git:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
     }
     sourceSets {
-        main.assets.exclude 'sherpa/**'
+        main.assets.exclude 'sherpa/**', 'caption_patches/**', '**/*.onnx', '**/*.cact'
     }
     buildFeatures {
         buildConfig true
+    }
+    testOptions {
+        unitTests.includeAndroidResources = true
     }
 }
 

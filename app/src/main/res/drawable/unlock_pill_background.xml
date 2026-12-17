@@ -3,8 +3,8 @@
     android:color="@color/player_accent_soft">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#D9161616" />
-            <stroke android:width="1.5dp" android:color="#4DFFFFFF" />
+            <solid android:color="#E0141414" />
+            <stroke android:width="1.25dp" android:color="#3DFFFFFF" />
             <corners android:radius="24dp" />
         </shape>
     </item>

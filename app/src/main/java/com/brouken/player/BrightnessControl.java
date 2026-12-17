@@ -31,17 +31,24 @@ class BrightnessControl {
         else if (newBrightnessLevel >= 0 && newBrightnessLevel <= 30)
             currentBrightnessLevel = newBrightnessLevel;
 
-        if (currentBrightnessLevel == -1 && canSetAuto)
+        boolean isAuto = currentBrightnessLevel == -1 && canSetAuto;
+        if (isAuto)
             setScreenBrightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE);
         else if (currentBrightnessLevel != -1)
             setScreenBrightness(levelToBrightness(currentBrightnessLevel));
 
-        if (currentBrightnessLevel == -1 && canSetAuto) {
-            playerView.setIconBrightnessAuto();
-            playerView.setCustomErrorMessage("");
-        } else {
-            playerView.setIconBrightness();
-            playerView.setCustomErrorMessage(" " + currentBrightnessLevel);
+        PlayerControllerBridge bridge = playerView != null ? playerView.getControllerBridge() : null;
+        PlayerHudOverlay hud = bridge != null ? bridge.getHudOverlay() : null;
+        if (hud != null) {
+            hud.showBrightness(currentBrightnessLevel, isAuto);
+        } else if (playerView != null) {
+            if (isAuto) {
+                playerView.setIconBrightnessAuto();
+                playerView.setCustomErrorMessage("");
+            } else {
+                playerView.setIconBrightness();
+                playerView.setCustomErrorMessage(" " + currentBrightnessLevel);
+            }
         }
     }
 

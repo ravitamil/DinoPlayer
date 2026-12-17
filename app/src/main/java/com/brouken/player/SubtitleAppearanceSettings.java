@@ -4,6 +4,7 @@ import android.content.Context;
 import android.view.View;
 import android.widget.*;
 import androidx.appcompat.app.AlertDialog;
+import androidx.fragment.app.FragmentActivity;
 import androidx.media3.ui.SubtitleView;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 import java.util.Collections;
@@ -20,7 +21,20 @@ public final class SubtitleAppearanceSettings {
     private SubtitleStyleOptions value;
     private boolean binding;
 
-    public static void show(Context context,Runnable changed) { new SubtitleAppearanceSettings(context,changed).show(); }
+    public static void show(Context context, Runnable changed) {
+        show(context, changed, null);
+    }
+
+    public static void show(Context context, Runnable changed, Runnable onDismiss) {
+        if (context instanceof FragmentActivity) {
+            SubtitleAppearanceBottomSheet sheet = SubtitleAppearanceBottomSheet.newInstance();
+            sheet.setOnChangedCallback(changed);
+            sheet.setOnDismissCallback(onDismiss);
+            sheet.show(((FragmentActivity) context).getSupportFragmentManager(), "SubtitleAppearanceBottomSheet");
+            return;
+        }
+        new SubtitleAppearanceSettings(context, changed).show();
+    }
     private SubtitleAppearanceSettings(Context context,Runnable changed) {
         this.context=context;this.changed=changed;preferences=new SubtitleStylePreferences(context);value=preferences.read();
         content=new LinearLayout(context);content.setOrientation(LinearLayout.VERTICAL);int space=dp(20);content.setPadding(space,dp(8),space,dp(8));

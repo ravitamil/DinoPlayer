@@ -70,6 +70,12 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
     private View layoutOnboarding;
 
     private FolderBrowserAdapter adapter;
+    private LibraryOptions display;
+    private final androidx.activity.result.ActivityResultLauncher<String> castPicker = registerForActivityResult(
+            new androidx.activity.result.contract.ActivityResultContracts.GetContent(), uri -> {
+                if (uri != null) CastBottomSheetDialogFragment.newInstance(uri, Utils.getFileName(this, uri))
+                        .show(getSupportFragmentManager(), "CastBottomSheet");
+            });
     private FolderBrowserViewModel mViewModel;
 
     private MediaScanner.VideoFolder mCurrentFolder = null;
@@ -143,6 +149,7 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        activeAccent = DinoTheme.apply(this);
         setContentView(R.layout.activity_folder_browser);
 
         CaptionWorkStore.initialize(this);
@@ -155,6 +162,7 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
         initViews();
         if (savedInstanceState != null) {
             mRestoreFolderId = savedInstanceState.getString("folder");
+            display.directory = savedInstanceState.getString("directory","");
             mRestoreQuery = savedInstanceState.getString("query", "");
             mRestoreScroll = savedInstanceState.getParcelable("scroll");
             mLibraryScroll = savedInstanceState.getParcelable("libraryScroll");
@@ -172,6 +180,7 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
     @Override
     protected void onResume() {
         super.onResume();
+        if (activeAccent != DinoTheme.color(this)) { recreate(); return; }
         getSharedPreferences("caption_work", 0).registerOnSharedPreferenceChangeListener(captionListener);
         registerMediaStoreObserver();
         mPrefs = new Prefs(this);
@@ -198,6 +207,7 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
         BottomSheetDialog sheetDialog = new BottomSheetDialog(this, R.style.ThemeOverlay_App_BottomSheetDialog);
         View sheet = LayoutInflater.from(this).inflate(R.layout.sheet_video_actions, null);
         sheetDialog.setContentView(sheet);
+        AppBottomSheetHelper.attach(sheetDialog, sheet);
 
         TextView textTitle = sheet.findViewById(R.id.text_sheet_title);
         TextView textSubtitle = sheet.findViewById(R.id.text_sheet_subtitle);
@@ -325,6 +335,7 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
         BottomSheetDialog detailsDialog = new BottomSheetDialog(this, R.style.ThemeOverlay_App_BottomSheetDialog);
         View sheet = LayoutInflater.from(this).inflate(R.layout.sheet_video_details, null);
         detailsDialog.setContentView(sheet);
+        AppBottomSheetHelper.attach(detailsDialog, sheet);
 
         TextView textName = sheet.findViewById(R.id.text_detail_name);
         TextView textPath = sheet.findViewById(R.id.text_detail_path);
@@ -361,9 +372,9 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
                     if (which == 0) {
                         generateFromList(item, false);
                     } else if (which == 1) {
-                        new MaterialAlertDialogBuilder(this)
-                                .setTitle("Regenerate Subtitles")
-                                .setMessage("Replace this video’s generated subtitles and saved edits?")
+                        DinoAlert.destructive(this)
+                                .setTitle("Regenerate subtitles?")
+                                .setMessage("New subtitles will replace the generated captions and saved edits for this video.")
                                 .setPositiveButton("Regenerate", (d, w) -> generateFromList(item, true))
                                 .setNegativeButton(android.R.string.cancel, null)
                                 .show();
@@ -396,8 +407,9 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
 
     private void generateFromList(FolderBrowserAdapter.BrowserItem item, boolean force) {
         if (!CaptionPackages.get(this).isInstalled(CaptionPackages.get(this).selected())) {
-            new MaterialAlertDialogBuilder(this).setMessage("Install the selected offline subtitle pack in Settings first.")
-                    .setPositiveButton("Settings", (d, w) -> openSettings()).setNegativeButton(android.R.string.cancel, null).show();
+            DinoAlert.action(this, R.drawable.ic_model_download).setTitle("Download a speech model")
+                    .setMessage("Choose a model in Offline & storage to generate subtitles on this device.")
+                    .setPositiveButton("View models", (d, w) -> openSettings(4)).setNegativeButton(android.R.string.cancel, null).show();
             return;
         }
         Intent intent = new Intent(this, PlayerActivity.class).setDataAndType(item.uri, "video/*").putExtra("caption_request", force ? "regenerate" : "generate");
@@ -409,10 +421,8 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
         include.setTextSize(14);
         include.setText("Also delete DinoPlayer’s generated subtitles and saved edits");
         include.setChecked(true);
-        int pad = Utils.dpToPx(20);
-        include.setPadding(pad, pad / 2, pad, pad / 2);
 
-        new MaterialAlertDialogBuilder(this).setTitle("Delete video permanently?")
+        DinoAlert.destructive(this).setTitle("Delete video permanently?")
                 .setMessage(item.name + "\n\nSubtitle generation will stop before deletion. Separate SRT/VTT files next to the video and exported copies are kept.")
                 .setView(include).setPositiveButton("Delete", (d, w) -> {
                     mViewModel.cancelScan();
@@ -431,7 +441,8 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
         layoutEmpty = findViewById(R.id.layout_empty);
         layoutOnboarding = findViewById(R.id.layout_onboarding);
 
-        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+        display = new LibraryOptions(this,mPrefs.sortMode);
+        applyLibraryLayout();
         adapter = new FolderBrowserAdapter(this, this);
         recyclerView.setAdapter(adapter);
         adapter.setSelectionListener(count -> {
@@ -448,8 +459,7 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
         mViewModel = new ViewModelProvider(this).get(FolderBrowserViewModel.class);
 
         mViewModel.getDisplayedItems().observe(this, items -> {
-            adapter.setHistoryScope(items);
-            adapter.setItems(items);
+            displayItems(items);
             if (mRestoreScroll != null && recyclerView.getLayoutManager() != null) {
                 recyclerView.getLayoutManager().onRestoreInstanceState(mRestoreScroll);
                 mRestoreScroll = null;
@@ -465,8 +475,9 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
         });
 
         mViewModel.getIsEmpty().observe(this, empty -> {
-            layoutEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
-            recyclerView.setVisibility(empty ? View.GONE : View.VISIBLE);
+            boolean hiddenByMode = adapter.getItemCount()==0 && !mCurrentSearchQuery.isEmpty();
+            layoutEmpty.setVisibility(empty || hiddenByMode ? View.VISIBLE : View.GONE);
+            recyclerView.setVisibility(empty || hiddenByMode ? View.GONE : View.VISIBLE);
         });
 
         mViewModel.getEmptyTitle().observe(this, title -> {
@@ -503,9 +514,10 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
 
         mViewModel.getWatchHistory().observe(this, history -> {
             adapter.refreshHistory();
+            if (display.sort == 2 || display.sort == 3) displayItems(mViewModel.getDisplayedItems().getValue());
         });
 
-        swipeRefresh.setColorSchemeResources(R.color.green);
+        swipeRefresh.setColorSchemeColors(DinoTheme.color(this));
         swipeRefresh.setOnRefreshListener(() -> refreshCurrent(true));
 
         findViewById(R.id.button_select_folder).setOnClickListener(v -> requestStoragePermissions());
@@ -564,17 +576,19 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
     }
 
     private void showPermissionRationaleDialog() {
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.app_name)
-                .setMessage("Storage permission is required to index and play videos from your device folders. Please grant file access.")
-                .setPositiveButton("Grant Access", (dialog, which) -> requestStoragePermissions())
-                .setNeutralButton("Choose folders", (dialog, which) -> openSettings())
+        DinoAlert.action(this, R.drawable.ic_folder_open_24dp)
+                .setTitle("Find videos on this device")
+                .setMessage("Allow DinoPlayer to scan for videos, or choose the folders to include in your library.")
+                .setPositiveButton("Allow access", (dialog, which) -> requestStoragePermissions())
+                .setNeutralButton("Choose folders", (dialog, which) -> openSettings(1))
                 .setNegativeButton("Cancel", null)
                 .show();
     }
 
-    private void openSettings() {
-        Intent intent = new Intent(this, SettingsActivity.class);
+    private void openSettings() { openSettings(0); }
+
+    private void openSettings(int page) {
+        Intent intent = new Intent(this, SettingsActivity.class).putExtra("settingsPage",page);
         startActivityForResult(intent, REQUEST_CODE_SETTINGS);
     }
 
@@ -586,7 +600,7 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
             refreshCurrent(false);
             return;
         }
-        if (requestCode == REQUEST_CODE_SETTINGS) {
+        if (requestCode == REQUEST_CODE_SETTINGS && (resultCode == RESULT_OK || mLoadedFolders.isEmpty())) {
             mPrefs = new Prefs(this);
             refreshCurrent(false);
         }
@@ -625,17 +639,16 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
     }
 
     private void updateToolbarRoot(int folderCount, int videoCount) {
-        toolbar.setTitle(R.string.your_videos);
-        toolbar.setNavigationIcon(null);
+        boolean inTree = display.mode == 2 && !display.directory.isEmpty();
+        toolbar.setTitle(inTree ? new java.io.File(display.directory).getName() :
+                display.mode == 1 ? "Files" : display.mode == 2 ? "Folders" : "All folders");
+        if (inTree) toolbar.setNavigationIcon(R.drawable.ic_arrow_back_white_24dp);
+        else toolbar.setNavigationIcon(null);
         if (mSearchView != null) {
             mSearchView.setQueryHint(getString(R.string.search_hint));
         }
 
-        StringBuilder sb = new StringBuilder();
-        sb.append(folderCount).append(folderCount == 1 ? " folder" : " folders");
-        sb.append(" • ");
-        sb.append(videoCount).append(videoCount == 1 ? " video" : " videos");
-        toolbar.setSubtitle(sb.length() > 0 ? sb.toString() : null);
+        toolbar.setSubtitle(null);
     }
 
     private void updateToolbarFolder(MediaScanner.VideoFolder folder) {
@@ -662,6 +675,7 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
         super.onSaveInstanceState(state);
         if (mCurrentFolder != null) state.putString("folder", mCurrentFolder.id);
         state.putString("query", mCurrentSearchQuery);
+        state.putString("directory",display.directory);
         state.putParcelable("libraryScroll", mLibraryScroll);
         if (recyclerView.getLayoutManager() != null) {
             state.putParcelable("scroll", recyclerView.getLayoutManager().onSaveInstanceState());
@@ -706,7 +720,8 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
             return;
         }
         if (folderItem != null && folderItem.folder != null) {
-            openFolder(folderItem.folder);
+            if (folderItem.branch != null) enterDirectory(folderItem.branch);
+            else openFolder(folderItem.folder);
         }
     }
 
@@ -718,6 +733,7 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
         BottomSheetDialog sheetDialog = new BottomSheetDialog(this, R.style.ThemeOverlay_App_BottomSheetDialog);
         View sheet = LayoutInflater.from(this).inflate(R.layout.sheet_folder_actions, null);
         sheetDialog.setContentView(sheet);
+        AppBottomSheetHelper.attach(sheetDialog, sheet);
 
         TextView textName = sheet.findViewById(R.id.text_folder_sheet_name);
         TextView textInfo = sheet.findViewById(R.id.text_folder_sheet_info);
@@ -732,15 +748,16 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
         actionPlayAll.setOnClickListener(v -> {
             sheetDialog.dismiss();
             List<Uri> uris = new ArrayList<>();
-            for (MediaScanner.VideoItem vi : folder.videos) {
+            List<FolderBrowserAdapter.BrowserItem> ordered = adapter.orderedVideos(folder);
+            for (FolderBrowserAdapter.BrowserItem vi : ordered) {
                 if (vi.uri != null) uris.add(vi.uri);
             }
             if (!uris.isEmpty()) {
                 PlaylistManager.setPlaylist(this, uris, uris.get(0));
                 Intent intent = new Intent(this, PlayerActivity.class);
                 intent.setDataAndType(uris.get(0), "video/*");
-                if (folder.videos.get(0).path != null) {
-                    intent.putExtra("video_path", folder.videos.get(0).path);
+                if (ordered.get(0).path != null) {
+                    intent.putExtra("video_path", ordered.get(0).path);
                 }
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 startActivity(intent);
@@ -749,11 +766,13 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
 
         // Action: Exclude
         View actionExclude = sheet.findViewById(R.id.action_folder_exclude);
+        // A parent assembled from indexed children is not itself a scanned folder.
+        if (folderItem.branch != null) actionExclude.setVisibility(View.GONE);
         actionExclude.setOnClickListener(v -> {
             sheetDialog.dismiss();
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle("Exclude Folder?")
-                    .setMessage("Hide \"" + folder.name + "\" and its videos from the player library?")
+            DinoAlert.action(this, R.drawable.ic_folder_24dp)
+                    .setTitle("Exclude folder?")
+                    .setMessage("Hide \"" + folder.name + "\" from your library. The videos will stay on your device.")
                     .setPositiveButton("Exclude", (dialog, which) -> {
                         java.util.Set<String> updated = new java.util.HashSet<>(mPrefs.excludedFolders);
                         updated.add(folder.path);
@@ -769,8 +788,8 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
         View actionDetails = sheet.findViewById(R.id.action_folder_details);
         actionDetails.setOnClickListener(v -> {
             sheetDialog.dismiss();
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle("Folder Details")
+            DinoAlert.action(this, R.drawable.ic_folder_24dp)
+                    .setTitle("Folder details")
                     .setMessage("Name: " + folder.name + "\n\nPath: " + folder.path + "\n\nVideos: " + videoCount)
                     .setPositiveButton(android.R.string.ok, null)
                     .show();
@@ -805,12 +824,10 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
         MaterialCheckBox include = new MaterialCheckBox(this);
         include.setText("Include associated subtitles");
         include.setChecked(true);
-        int pad = Utils.dpToPx(20);
-        include.setPadding(pad, pad / 2, pad, pad / 2);
 
-        new MaterialAlertDialogBuilder(this)
+        DinoAlert.destructive(this)
                 .setTitle(count == 1 ? "Delete video?" : ("Delete " + count + " videos?"))
-                .setMessage("Are you sure you want to permanently delete " + (count == 1 ? "this video" : (count + " videos")) + " from your device?")
+                .setMessage("This permanently removes " + (count == 1 ? "the selected video" : "the selected videos") + " from your device.")
                 .setView(include)
                 .setPositiveButton("Delete", (d, w) -> {
                     if (mActionMode != null) {
@@ -860,6 +877,13 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
         }
     }
 
+    private void enterDirectory(String path) {
+        display.directory = path;
+        updateToolbarRoot(mLoadedFolders.size(),countTotalVideos(mLoadedFolders));
+        displayItems(mViewModel.getDisplayedItems().getValue());
+        recyclerView.scrollToPosition(0);
+    }
+
     @Override
     public void onBackPressed() {
         if (mActionMode != null) {
@@ -868,6 +892,11 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
         }
         if (mSearchMenuItem != null && mSearchMenuItem.isActionViewExpanded()) {
             mSearchMenuItem.collapseActionView();
+            return;
+        }
+        if (mCurrentFolder == null && display.mode == 2 && !display.directory.isEmpty()) {
+            String parent = new java.io.File(display.directory).getParent();
+            enterDirectory(parent == null || "/".equals(parent) || "/storage/emulated/0".equals(parent) ? "" : parent);
             return;
         }
         if (mViewModel.navigateUp()) {
@@ -936,8 +965,8 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
         if (id == R.id.action_sort) {
             showSortDialog();
             return true;
-        } else if (id == R.id.action_refresh) {
-            refreshCurrent(false);
+        } else if (id == R.id.library_cast) {
+            castPicker.launch("video/*");
             return true;
         } else if (id == R.id.action_settings) {
             openSettings();
@@ -946,27 +975,50 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
         return super.onOptionsItemSelected(item);
     }
 
-    private void showSortDialog() {
-        final Prefs.SortMode[] modes = Prefs.SortMode.values();
-        CharSequence[] items = new CharSequence[modes.length];
-        int selected = 0;
-        for (int i = 0; i < modes.length; i++) {
-            items[i] = getString(modes[i].stringResId);
-            if (modes[i] == mPrefs.sortMode) {
-                selected = i;
-            }
-        }
+    private void applyLibraryLayout() {
+        int spans = Math.max(2, getResources().getConfiguration().screenWidthDp / 170);
+        recyclerView.setLayoutManager(display.layout == 0 ? new LinearLayoutManager(this)
+                : new androidx.recyclerview.widget.GridLayoutManager(this, spans));
+    }
 
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.sort_by)
-                .setSingleChoiceItems(items, selected, (dialog, which) -> {
-                    Prefs.SortMode chosen = modes[which];
-                    mPrefs.updateSortMode(chosen);
-                    mViewModel.setSortMode(chosen);
-                    dialog.dismiss();
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+    private void displayItems(List<FolderBrowserAdapter.BrowserItem> items) {
+        if (items == null) return;
+        boolean root = mViewModel.getCurrentFolder().getValue() == null;
+        display.searching = !mCurrentSearchQuery.isEmpty();
+        adapter.display(display,items,root);
+        if (!items.isEmpty()) {
+            boolean empty = adapter.getItemCount()==0;
+            layoutEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
+            recyclerView.setVisibility(empty ? View.GONE : View.VISIBLE);
+        }
+    }
+
+    @Override public void onConfigurationChanged(@NonNull android.content.res.Configuration config) {
+        super.onConfigurationChanged(config);
+        if (recyclerView.getLayoutManager() instanceof androidx.recyclerview.widget.GridLayoutManager)
+            ((androidx.recyclerview.widget.GridLayoutManager) recyclerView.getLayoutManager())
+                    .setSpanCount(Math.max(2,config.screenWidthDp/170));
+    }
+
+    private void showSortDialog() {
+        LibraryOptions draft = new LibraryOptions(this,mPrefs.sortMode);
+        draft.show(() -> {
+            if (mActionMode != null) mActionMode.finish();
+            if (adapter.isSelectionMode()) adapter.setSelectionMode(false);
+            if (display.mode == draft.mode) draft.directory = display.directory;
+            boolean returnToRoot = display.mode != draft.mode && mCurrentFolder != null;
+            display = draft;
+            recyclerView.setAdapter(null);
+            recyclerView.getRecycledViewPool().clear();
+            applyLibraryLayout();
+            recyclerView.setAdapter(adapter);
+            if (returnToRoot) {
+                mViewModel.navigateUp();
+                return;
+            }
+            if (mCurrentFolder == null) updateToolbarRoot(mLoadedFolders.size(),countTotalVideos(mLoadedFolders));
+            displayItems(mViewModel.getDisplayedItems().getValue());
+        });
     }
 
     private final Runnable mRefreshLibrary = () -> refreshCurrent(false);
@@ -1008,4 +1060,5 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
         if (mViewModel != null) mViewModel.cancelScan();
         executorService.shutdownNow();
     }
+    private int activeAccent;
 }

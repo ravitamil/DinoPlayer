@@ -151,10 +151,12 @@ class Utils {
         final int volume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC);
         final int volumeMax = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
         boolean volumeActive = volume != 0;
+        int displayVolume = volume;
 
         PlayerControllerBridge bridge = playerView != null ? playerView.getControllerBridge() : null;
         int boostLevel = bridge != null ? bridge.getBoostLevel() : 0;
         LoudnessEnhancer loudnessEnhancer = bridge != null ? bridge.getLoudnessEnhancer() : null;
+        PlayerHudOverlay hud = bridge != null ? bridge.getHudOverlay() : null;
 
         // Handle volume changes outside the app (lose boost if volume is not maxed out)
         if (volume != volumeMax) {
@@ -170,11 +172,14 @@ class Utils {
                 loudnessEnhancer.setEnabled(false);
             audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, raise ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER, AudioManager.FLAG_REMOVE_SOUND_AND_VIBRATE);
             final int volumeNew = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC);
+            displayVolume = volumeNew;
             if (raise && volume == volumeNew && !isVolumeMin(audioManager)) {
                 audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_REMOVE_SOUND_AND_VIBRATE | AudioManager.FLAG_SHOW_UI);
             } else {
                 volumeActive = volumeNew != 0;
-                playerView.setCustomErrorMessage(volumeActive ? " " + volumeNew : "");
+                if (hud == null) {
+                    playerView.setCustomErrorMessage(volumeActive ? " " + volumeNew : "");
+                }
             }
         } else {
             if (canBoost && raise && boostLevel < 10)
@@ -191,16 +196,23 @@ class Utils {
                     e.printStackTrace();
                 }
             }
-            playerView.setCustomErrorMessage(" " + (volumeMax + boostLevel));
+            if (hud == null) {
+                playerView.setCustomErrorMessage(" " + (volumeMax + boostLevel));
+            }
         }
 
-        playerView.setIconVolume(volumeActive);
         if (loudnessEnhancer != null)
             loudnessEnhancer.setEnabled(boostLevel > 0);
-        playerView.setHighlight(boostLevel > 0);
+        if (hud != null) {
+            hud.showVolume(displayVolume, volumeMax, boostLevel);
+        } else if (playerView != null) {
+            playerView.setIconVolume(volumeActive);
+            playerView.setHighlight(boostLevel > 0);
+        }
     }
 
-    public static void setButtonEnabled(final Context context, final ImageButton button, final boolean enabled) {
+    public static void setButtonEnabled(final Context context, final View button, final boolean enabled) {
+        if (button == null) return;
         button.setEnabled(enabled);
         button.setAlpha(enabled ?
                         (float) context.getResources().getInteger(R.integer.exo_media_button_opacity_percentage_enabled) / 100 :
@@ -209,6 +221,13 @@ class Utils {
     }
 
     public static void showText(final CustomStyledPlayerView playerView, final String text, final long timeout) {
+        if (playerView == null) return;
+        PlayerControllerBridge bridge = playerView.getControllerBridge();
+        PlayerHudOverlay hud = bridge != null ? bridge.getHudOverlay() : null;
+        if (hud != null) {
+            hud.showMessage(text, 0, timeout);
+            return;
+        }
         playerView.removeCallbacks(playerView.textClearRunnable);
         playerView.clearIcon();
         playerView.setCustomErrorMessage(text);

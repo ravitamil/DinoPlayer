@@ -256,18 +256,7 @@ public class FolderBrowserViewModel extends AndroidViewModel {
         List<FolderBrowserAdapter.BrowserItem> videoItems = new ArrayList<>();
         if (folder != null && folder.videos != null) {
             for (MediaScanner.VideoItem video : folder.videos) {
-                videoItems.add(new FolderBrowserAdapter.BrowserItem(
-                        FolderBrowserAdapter.BrowserItem.TYPE_VIDEO,
-                        video.uri,
-                        video.name,
-                        video.path,
-                        video.size,
-                        video.dateAdded,
-                        video.duration,
-                        video.isHidden,
-                        0,
-                        null
-                ));
+                videoItems.add(new FolderBrowserAdapter.BrowserItem(video));
             }
         }
 
@@ -369,18 +358,7 @@ public class FolderBrowserViewModel extends AndroidViewModel {
                 if (folder != null && folder.videos != null) {
                     for (MediaScanner.VideoItem video : folder.videos) {
                         if (video != null && video.name != null && video.name.toLowerCase(Locale.ROOT).contains(query)) {
-                            filtered.add(new FolderBrowserAdapter.BrowserItem(
-                                    FolderBrowserAdapter.BrowserItem.TYPE_VIDEO,
-                                    video.uri,
-                                    video.name,
-                                    video.path,
-                                    video.size,
-                                    video.dateAdded,
-                                    video.duration,
-                                    video.isHidden,
-                                    0,
-                                    null
-                            ));
+                            filtered.add(new FolderBrowserAdapter.BrowserItem(video));
                         }
                     }
                 }

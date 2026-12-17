@@ -7,24 +7,24 @@
         android:icon="@drawable/ic_search_24dp"
         android:title="@string/search"
         app:actionViewClass="androidx.appcompat.widget.SearchView"
-        app:showAsAction="collapseActionView|ifRoom" />
+        app:showAsAction="collapseActionView|always" />
 
     <item
         android:id="@+id/action_sort"
-        android:icon="@drawable/ic_sort_24dp"
-        android:title="@string/sort_by"
-        app:showAsAction="ifRoom" />
+        android:icon="@drawable/library_views"
+        android:title="@string/library_view"
+        app:showAsAction="always" />
 
     <item
-        android:id="@+id/action_refresh"
-        android:icon="@drawable/ic_refresh_24dp"
-        android:title="@string/refresh"
-        app:showAsAction="ifRoom" />
+        android:id="@+id/library_cast"
+        android:icon="@drawable/ic_cast_24dp"
+        android:title="@string/cast_to_tv"
+        app:showAsAction="always" />
 
     <item
         android:id="@+id/action_settings"
         android:icon="@drawable/ic_settings_24dp"
         android:title="@string/settings_title"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="always" />
 
 </menu>

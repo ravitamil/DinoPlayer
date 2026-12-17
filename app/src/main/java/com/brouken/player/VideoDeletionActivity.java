@@ -245,8 +245,8 @@ public final class VideoDeletionActivity extends AppCompatActivity {
         for (Uri u : mediaUris) {
             store.blockDeletion(u, false);
         }
-        new androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("Deletion Cancelled")
+        DinoAlert.action(this, R.drawable.ic_info_24dp)
+                .setTitle("Deletion stopped")
                 .setMessage(reason == null ? "Deletion failed" : reason)
                 .setPositiveButton(android.R.string.ok, (d, w) -> finish())
                 .setOnCancelListener(d -> finish())

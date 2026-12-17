@@ -63,12 +63,48 @@
             android:exported="true"
             android:label="@string/app_name"
             android:theme="@style/Theme.FolderBrowser">
+        </activity>
+        <!-- Keep the live library task independent of the switchable launcher aliases. -->
+        <activity android:name=".LauncherEntryActivity" android:exported="false"
+            android:noHistory="true" android:excludeFromRecents="true"
+            android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay" />
+        <activity-alias android:name="com.brouken.player.Launcher0"
+            android:targetActivity=".LauncherEntryActivity" android:enabled="true"
+            android:exported="true" android:label="@string/app_name" android:icon="@mipmap/ic_launcher">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias android:name="com.brouken.player.Launcher1"
+            android:targetActivity=".LauncherEntryActivity" android:enabled="false"
+            android:exported="true" android:label="@string/app_name" android:icon="@mipmap/dino_icon_1">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.brouken.player.Launcher2"
+            android:targetActivity=".LauncherEntryActivity" android:enabled="false"
+            android:exported="true" android:label="@string/app_name" android:icon="@mipmap/dino_icon_2">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.brouken.player.Launcher3"
+            android:targetActivity=".LauncherEntryActivity" android:enabled="false"
+            android:exported="true" android:label="@string/app_name" android:icon="@mipmap/dino_icon_3">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
 
         <activity
             android:name=".SettingsActivity"

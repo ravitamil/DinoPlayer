@@ -2,10 +2,11 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_height="match_parent"
+    android:id="@+id/settings_list_sheet"
     android:orientation="vertical"
     android:background="@drawable/bottom_sheet_background"
-    android:paddingBottom="24dp">
+    android:paddingBottom="12dp">
 
     <!-- Material 3 Drag Handle -->
     <View
@@ -38,7 +39,7 @@
                 android:layout_height="24dp"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_folder_24dp"
-                app:tint="@color/green" />
+                app:tint="?attr/colorPrimary" />
         </FrameLayout>
 
         <LinearLayout
@@ -76,18 +77,20 @@
         android:alpha="0.4"
         android:layout_marginBottom="8dp" />
 
-    <!-- Content area: Empty state or List with fixed comfortable viewport -->
+    <!-- Content area: Empty state or adaptive List -->
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="320dp">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <LinearLayout
             android:id="@+id/container_empty_state"
+            android:layout_gravity="center"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:orientation="vertical"
             android:gravity="center"
-            android:padding="32dp"
+            android:padding="28dp"
             android:visibility="gone">
 
             <ImageView
@@ -112,7 +115,8 @@
                 android:textColor="@color/app_text_secondary"
                 android:textSize="13sp"
                 android:gravity="center"
-                android:text="Tap '+ Add folder' below to add a folder from storage" />
+                android:id="@+id/empty_folder_hint"
+                android:text="Choose Add folder to include a folder from your device." />
         </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView
@@ -149,10 +153,14 @@
             android:layout_weight="1"
             android:layout_marginEnd="8dp"
             android:text="Add folder"
-            android:textColor="@color/green"
+            android:letterSpacing="0"
+            android:textAllCaps="false"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:textColor="?attr/colorPrimary"
             app:icon="@drawable/ic_add_24dp"
-            app:iconTint="@color/green"
-            app:strokeColor="@color/green"
+            app:iconTint="?attr/colorPrimary"
+            app:strokeColor="?attr/colorPrimary"
             app:cornerRadius="24dp" />
 
         <com.google.android.material.button.MaterialButton
@@ -161,9 +169,9 @@
             android:layout_height="48dp"
             android:layout_weight="1"
             android:layout_marginStart="8dp"
-            android:text="Apply changes"
+            android:text="Apply"
             android:textColor="@color/black"
-            android:backgroundTint="@color/green"
+            android:backgroundTint="?attr/colorPrimary"
             app:cornerRadius="24dp" />
     </LinearLayout>
 

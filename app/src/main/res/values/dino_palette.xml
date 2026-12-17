@@ -1,0 +1,30 @@
+<resources>
+    <style name="DinoAccent0" parent="">
+        <item name="colorAccent">#8CD96B</item>
+        <item name="colorPrimary">#8CD96B</item>
+        <item name="colorSecondary">#8CD96B</item>
+        <item name="colorPrimaryVariant">#8CD96B</item>
+        <item name="android:colorAccent">#8CD96B</item>
+    </style>
+    <style name="DinoAccent1" parent="">
+        <item name="colorAccent">#64BAFF</item>
+        <item name="colorPrimary">#64BAFF</item>
+        <item name="colorSecondary">#64BAFF</item>
+        <item name="colorPrimaryVariant">#64BAFF</item>
+        <item name="android:colorAccent">#64BAFF</item>
+    </style>
+    <style name="DinoAccent2" parent="">
+        <item name="colorAccent">#FFBC62</item>
+        <item name="colorPrimary">#FFBC62</item>
+        <item name="colorSecondary">#FFBC62</item>
+        <item name="colorPrimaryVariant">#FFBC62</item>
+        <item name="android:colorAccent">#FFBC62</item>
+    </style>
+    <style name="DinoAccent3" parent="">
+        <item name="colorAccent">#C7A0FF</item>
+        <item name="colorPrimary">#C7A0FF</item>
+        <item name="colorSecondary">#C7A0FF</item>
+        <item name="colorPrimaryVariant">#C7A0FF</item>
+        <item name="android:colorAccent">#C7A0FF</item>
+    </style>
+</resources>

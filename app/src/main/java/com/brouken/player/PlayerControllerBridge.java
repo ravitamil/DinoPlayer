@@ -1,6 +1,7 @@
 package com.brouken.player;
 
 import android.media.audiofx.LoudnessEnhancer;
+import androidx.annotation.Nullable;
 import androidx.media3.exoplayer.ExoPlayer;
 
 public interface PlayerControllerBridge {
@@ -17,4 +18,8 @@ public interface PlayerControllerBridge {
     int getBoostLevel();
     void setBoostLevel(int level);
     void setFocusPlay(boolean focusPlay);
+
+    @Nullable
+    PlayerHudOverlay getHudOverlay();
+    void onResizeModeChangedByGesture(int resizeMode);
 }

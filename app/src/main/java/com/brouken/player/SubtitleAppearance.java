@@ -16,21 +16,26 @@ import java.util.List;
 public final class SubtitleAppearance {
     private SubtitleAppearance() { }
 
-    public static void apply(Context context,SubtitleView view,boolean pip,boolean controlsVisible) {
-        if(view==null)return;
-        CaptioningManager captions=(CaptioningManager)context.getSystemService(Context.CAPTIONING_SERVICE);
-        SubtitleStyleOptions options=new SubtitleStylePreferences(context).read();
-        boolean userStyle=options.useAndroid && captions!=null;
-        CaptionStyleCompat style=userStyle ? CaptionStyleCompat.createFromCaptionStyle(captions.getUserStyle())
-                : new CaptionStyleCompat(options.textColor(),options.backgroundColor(),Color.TRANSPARENT,
-                    options.outline?CaptionStyleCompat.EDGE_TYPE_OUTLINE:CaptionStyleCompat.EDGE_TYPE_NONE,Color.BLACK,Typeface.create("sans-serif",Typeface.NORMAL));
+    public static void apply(Context context, SubtitleView view, boolean pip, boolean controlsVisible) {
+        apply(context, view, pip, controlsVisible, Utils.dpToPx(104));
+    }
+
+    public static void apply(Context context, SubtitleView view, boolean pip, boolean controlsVisible, int bottomOverlayPx) {
+        if (view == null) return;
+        CaptioningManager captions = (CaptioningManager) context.getSystemService(Context.CAPTIONING_SERVICE);
+        SubtitleStyleOptions options = new SubtitleStylePreferences(context).read();
+        boolean userStyle = options.useAndroid && captions != null;
+        CaptionStyleCompat style = userStyle ? CaptionStyleCompat.createFromCaptionStyle(captions.getUserStyle())
+                : new CaptionStyleCompat(options.textColor(), options.backgroundColor(), Color.TRANSPARENT,
+                options.outline ? CaptionStyleCompat.EDGE_TYPE_OUTLINE : CaptionStyleCompat.EDGE_TYPE_NONE, Color.BLACK, Typeface.create("sans-serif", Typeface.NORMAL));
         view.setStyle(style);
         view.setApplyEmbeddedStyles(false);
         view.setApplyEmbeddedFontSizes(false);
-        float scale=userStyle?captions.getFontScale():1f;
-        view.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP,options.textSizeSp(pip,scale));
+        float scale = userStyle ? captions.getFontScale() : 1f;
+        view.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, options.textSizeSp(pip, scale));
         view.setBottomPaddingFraction(options.bottomFraction(pip));
-        view.setPadding(0,0,0,controlsVisible && !pip?Utils.dpToPx(104):0);
+        int clearance = controlsVisible && !pip ? Math.max(Utils.dpToPx(96), bottomOverlayPx) : 0;
+        view.setPadding(0, 0, 0, clearance);
     }
 
     public static Cue text(CharSequence text) {
@@ -40,10 +45,10 @@ public final class SubtitleAppearance {
     }
 
     public static List<Cue> normalize(List<Cue> cues) {
-        List<Cue> result=new ArrayList<>(cues.size());
-        for(Cue cue:cues) {
+        List<Cue> result = new ArrayList<>(cues.size());
+        for (Cue cue : cues) {
             // Bitmap subtitles contain their own artwork; text styling cannot change their font.
-            result.add(cue.text==null?cue:text(cue.text));
+            result.add(cue.text == null ? cue : text(cue.text));
         }
         return result;
     }

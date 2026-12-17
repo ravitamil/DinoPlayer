@@ -10,12 +10,12 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.view.ContextThemeWrapper;
-import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
-public class CastBottomSheetDialogFragment extends BottomSheetDialogFragment {
+public class CastBottomSheetDialogFragment extends AppBottomSheetDialogFragment {
 
     private static final String ARG_VIDEO_URI = "video_uri";
     private static final String ARG_VIDEO_TITLE = "video_title";
@@ -27,11 +27,6 @@ public class CastBottomSheetDialogFragment extends BottomSheetDialogFragment {
         if (videoTitle != null) args.putString(ARG_VIDEO_TITLE, videoTitle);
         fragment.setArguments(args);
         return fragment;
-    }
-
-    @Override
-    public int getTheme() {
-        return R.style.ThemeOverlay_App_BottomSheetDialog;
     }
 
     @Nullable
@@ -59,7 +54,6 @@ public class CastBottomSheetDialogFragment extends BottomSheetDialogFragment {
             btnClose.setOnClickListener(v -> dismiss());
         }
 
-        // 1. Wireless Display / Screen Mirroring
         View actionWireless = view.findViewById(R.id.action_cast_wireless);
         if (actionWireless != null) {
             actionWireless.setOnClickListener(v -> {
@@ -68,7 +62,6 @@ public class CastBottomSheetDialogFragment extends BottomSheetDialogFragment {
             });
         }
 
-        // 2. Stream via DLNA / External Cast Player
         View actionDlna = view.findViewById(R.id.action_cast_dlna);
         if (actionDlna != null) {
             actionDlna.setOnClickListener(v -> {
@@ -108,7 +101,10 @@ public class CastBottomSheetDialogFragment extends BottomSheetDialogFragment {
             Intent intent = new Intent(Intent.ACTION_VIEW);
             intent.setDataAndType(videoUri, "video/*");
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-            Intent chooser = Intent.createChooser(intent, "Cast video to TV / Receiver");
+            if (videoTitle != null && !videoTitle.isEmpty()) {
+                intent.putExtra(Intent.EXTRA_TITLE, videoTitle);
+            }
+            Intent chooser = Intent.createChooser(intent, "Open in cast or DLNA player");
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(chooser);
         } catch (Exception e) {

@@ -115,6 +115,15 @@ public class PlayerViewModelTest {
     }
 
     @Test
+    public void testCycleResizeMode() {
+        assertEquals(AspectRatioFrameLayout.RESIZE_MODE_FIT, (int) viewModel.getResizeMode().getValue());
+
+        assertEquals(AspectRatioFrameLayout.RESIZE_MODE_ZOOM, viewModel.cycleResizeMode());
+        assertEquals(AspectRatioFrameLayout.RESIZE_MODE_FILL, viewModel.cycleResizeMode());
+        assertEquals(AspectRatioFrameLayout.RESIZE_MODE_FIT, viewModel.cycleResizeMode());
+    }
+
+    @Test
     public void testOrientationLockToggle() {
         assertFalse(Boolean.TRUE.equals(viewModel.isOrientationLocked().getValue()));
 

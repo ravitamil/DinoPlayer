@@ -29,6 +29,14 @@ public class FolderBrowserAdapter extends RecyclerView.Adapter<RecyclerView.View
         public static final int TYPE_FOLDER = 1;
         public static final int TYPE_VIDEO = 2;
 
+        MediaScanner.VideoItem video;
+        String branch;
+        BrowserItem(MediaScanner.VideoItem source) {
+            this(TYPE_VIDEO, source.uri, source.name, source.path, source.size, source.dateAdded,
+                    source.duration, source.isHidden, 0, null);
+            video = source;
+        }
+
         public final int type;
         public final Uri uri;
         public final DocumentFile file;
@@ -78,6 +86,7 @@ public class FolderBrowserAdapter extends RecyclerView.Adapter<RecyclerView.View
         default void onVideoLongClick(BrowserItem videoItem) {}
     }
 
+    private LibraryOptions display;
     private final Context context;
     private final List<BrowserItem> items = new ArrayList<>();
     private final OnItemClickListener listener;
@@ -89,8 +98,47 @@ public class FolderBrowserAdapter extends RecyclerView.Adapter<RecyclerView.View
 
     public FolderBrowserAdapter(Context context, OnItemClickListener listener) {
         this.context = context;
+        display = new LibraryOptions(context, new Prefs(context).sortMode);
         this.listener = listener;
         history = new WatchHistory(context).snapshot();
+    }
+
+    List<BrowserItem> orderedVideos(MediaScanner.VideoFolder folder) {
+        List<BrowserItem> source = new ArrayList<>();
+        for (MediaScanner.VideoItem video : folder.videos) source.add(new BrowserItem(video));
+        return display.project(source, false, history);
+    }
+
+    void display(LibraryOptions options, List<BrowserItem> source, boolean root) {
+        display = options;
+        List<BrowserItem> projected = options.project(source, root, history);
+        setHistoryScope(projected);
+        setItems(projected);
+    }
+
+    private View inflateRow(android.view.LayoutInflater inflater, int resource, ViewGroup parent) {
+        View card = inflater.inflate(resource, parent, false);
+        if (display.layout == 0) return card;
+        android.widget.LinearLayout row = (android.widget.LinearLayout) ((ViewGroup) card).getChildAt(0);
+        row.setOrientation(android.widget.LinearLayout.VERTICAL);
+        row.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        ViewGroup.MarginLayoutParams cardParams = (ViewGroup.MarginLayoutParams) card.getLayoutParams();
+        cardParams.setMarginStart(Utils.dpToPx(4));
+        cardParams.setMarginEnd(Utils.dpToPx(4));
+        row.getChildAt(0).setLayoutParams(new android.widget.LinearLayout.LayoutParams(-1, Utils.dpToPx(92)));
+        android.widget.LinearLayout.LayoutParams info = new android.widget.LinearLayout.LayoutParams(-1,-2);
+        info.topMargin = Utils.dpToPx(8);
+        row.getChildAt(1).setLayoutParams(info);
+        if (resource == R.layout.item_browser_folder) row.getChildAt(2).setVisibility(View.GONE);
+        else {
+            View more = row.getChildAt(2);
+            row.removeView(more);
+            android.widget.FrameLayout.LayoutParams button = new android.widget.FrameLayout.LayoutParams(
+                    Utils.dpToPx(40), Utils.dpToPx(40), android.view.Gravity.END | android.view.Gravity.TOP);
+            more.setBackgroundColor(0x77000000);
+            ((android.widget.FrameLayout) card).addView(more, button);
+        }
+        return card;
     }
 
     public void setItems(List<BrowserItem> newItems) {
@@ -236,7 +284,7 @@ public class FolderBrowserAdapter extends RecyclerView.Adapter<RecyclerView.View
         List<BrowserItem> result = new ArrayList<>();
         for (BrowserItem item : items) {
             Uri videoUri = item.uri != null ? item.uri : (item.file != null ? item.file.getUri() : null);
-            if (videoUri != null && selectedUris.contains(videoUri)) {
+            if (item.type == BrowserItem.TYPE_VIDEO && videoUri != null && selectedUris.contains(videoUri)) {
                 result.add(item);
             }
         }
@@ -257,10 +305,10 @@ public class FolderBrowserAdapter extends RecyclerView.Adapter<RecyclerView.View
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         LayoutInflater inflater = LayoutInflater.from(parent.getContext());
         if (viewType == BrowserItem.TYPE_FOLDER) {
-            View view = inflater.inflate(R.layout.item_browser_folder, parent, false);
+            View view = inflateRow(inflater, R.layout.item_browser_folder, parent);
             return new FolderViewHolder(view);
         } else {
-            View view = inflater.inflate(R.layout.item_browser_video, parent, false);
+            View view = inflateRow(inflater, R.layout.item_browser_video, parent);
             return new VideoViewHolder(view);
         }
     }
@@ -306,13 +354,15 @@ public class FolderBrowserAdapter extends RecyclerView.Adapter<RecyclerView.View
 
             if (item.isHidden) {
                 info.append(" • ").append(context.getString(R.string.hidden_folder));
-                textInfo.setTextColor(context.getResources().getColor(R.color.player_accent));
+                textInfo.setTextColor(DinoTheme.color(context));
             } else {
                 textInfo.setTextColor(context.getResources().getColor(R.color.app_text_secondary));
             }
+            if (display.has(LibraryOptions.PATH) && item.path != null)
+                info.append("  /  ").append(item.path);
             textInfo.setText(info.toString());
 
-            if (item.uri != null) {
+            if (display.has(LibraryOptions.THUMB) && item.uri != null) {
                 ThumbnailLoader.getInstance().load(context, item.uri, imagePoster, null, null, null, thumbnailVersion(item));
                 imagePoster.setVisibility(View.VISIBLE);
                 imageIcon.setAlpha(0.6f);
@@ -372,7 +422,8 @@ public class FolderBrowserAdapter extends RecyclerView.Adapter<RecyclerView.View
         }
 
         void bind(BrowserItem item) {
-            textName.setText(item.name);
+            textName.setText(display.has(LibraryOptions.EXT) ? item.name :
+                    item.name.substring(0,item.name.length()-LibraryOptions.extension(item.name).length()));
             bindCaption(item);
 
             Uri videoUri = item.uri != null ? item.uri : (item.file != null ? item.file.getUri() : null);
@@ -381,7 +432,7 @@ public class FolderBrowserAdapter extends RecyclerView.Adapter<RecyclerView.View
             if (isSelectionMode) {
                 if (imageSelectionCheck != null) {
                     imageSelectionCheck.setVisibility(View.VISIBLE);
-                    int accentColor = ContextCompat.getColor(context, R.color.player_accent);
+                    int accentColor = DinoTheme.color(context);
                     if (isSelected) {
                         imageSelectionCheck.setImageResource(R.drawable.ic_check_circle_24dp);
                         imageSelectionCheck.setColorFilter(accentColor);
@@ -392,7 +443,7 @@ public class FolderBrowserAdapter extends RecyclerView.Adapter<RecyclerView.View
                     imageSelectionCheck.setBackgroundResource(R.drawable.circular_control_small_background);
                 }
                 if (cardVideo != null) {
-                    int accentColor = ContextCompat.getColor(context, R.color.player_accent);
+                    int accentColor = DinoTheme.color(context);
                     int borderColor = ContextCompat.getColor(context, R.color.app_border);
                     cardVideo.setStrokeColor(isSelected ? accentColor : borderColor);
                     cardVideo.setStrokeWidth(isSelected ? Utils.dpToPx(2) : Utils.dpToPx(1));
@@ -445,10 +496,10 @@ public class FolderBrowserAdapter extends RecyclerView.Adapter<RecyclerView.View
             if (item.isHidden) {
                 info.append(".hidden • ");
             }
-            if (item.size > 0) {
+            if (display.has(LibraryOptions.SIZE) && item.size > 0) {
                 info.append(Formatter.formatFileSize(context, item.size));
             }
-            if (item.lastModified > 0) {
+            if (display.has(LibraryOptions.DATE) && item.lastModified > 0) {
                 if (info.length() > 0 && !info.toString().endsWith("• ")) {
                     info.append(" • ");
                 }
@@ -473,11 +524,36 @@ public class FolderBrowserAdapter extends RecyclerView.Adapter<RecyclerView.View
                 accessibility += ", " + status;
             }
             itemView.setContentDescription(accessibility);
-            ThumbnailLoader.getInstance().load(context, videoUri, imageThumbnail, textDuration, textResolution, textInfo, info.toString(), thumbnailVersion(item));
+            boolean thumb = display.has(LibraryOptions.THUMB) || isSelectionMode;
+            View preview = (View) imageThumbnail.getParent().getParent();
+            preview.setVisibility(thumb ? View.VISIBLE : View.GONE);
+            if (display.has(LibraryOptions.PLAYED) && watched != null)
+                appendField(info, dateFormat.format(new Date(watched.updated)));
+            if (display.has(LibraryOptions.PATH)) appendField(info, item.path);
+            if (display.has(LibraryOptions.FPS) && item.video != null && item.video.fps > 0)
+                appendField(info, Math.round(item.video.fps) + " fps");
+            if (!thumb && display.has(LibraryOptions.LENGTH) && item.duration > 0)
+                appendField(info, formatPosition(item.duration));
+            if (!thumb && display.has(LibraryOptions.RES) && item.video != null && item.video.width > 0)
+                appendField(info, item.video.width + " x " + item.video.height);
+            textInfo.setText(info);
+            textInfo.setVisibility(info.length() == 0 ? View.GONE : View.VISIBLE);
+            textDuration.setVisibility(View.GONE);
+            textResolution.setVisibility(View.GONE);
+            if (thumb) ThumbnailLoader.getInstance().load(context, videoUri, imageThumbnail,
+                    display.has(LibraryOptions.LENGTH) ? textDuration : null,
+                    display.has(LibraryOptions.RES) ? textResolution : null, null, null, thumbnailVersion(item));
+        }
+
+        private void appendField(StringBuilder info, String value) {
+            if (value == null || value.isEmpty()) return;
+            if (info.length() > 0) info.append(" \u2022 ");
+            info.append(value);
         }
     }
 
     public static String thumbnailVersion(BrowserItem item) {
+        if (item.branch != null) return item.branch;
         if (item.folder != null) for (MediaScanner.VideoItem video : item.folder.videos) {
             if (video.uri.equals(item.uri)) return video.size + ":" + video.dateAdded;
         }

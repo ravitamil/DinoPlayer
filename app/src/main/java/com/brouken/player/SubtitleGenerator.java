@@ -61,6 +61,7 @@ public final class SubtitleGenerator {
     }
 
     public static final class Job {
+        final String language;
         private final CaptionPack pack;
         private final Context context;
         private final Uri media;
@@ -72,6 +73,7 @@ public final class SubtitleGenerator {
         private Runnable terminal;
         private Runnable task;
         private Job(Context context, Uri media, CaptionPack pack, boolean force, boolean background, SubtitleCallback callback) {
+            this.language=pack.effectiveLanguage(new Prefs(context).captionLanguage);
             this.context=context; this.media=media; this.pack=pack; this.force=force; this.background=background; this.callback=callback;
         }
         public boolean isCancelling() { return cancelled && released.getCount()>0; }
@@ -239,7 +241,8 @@ public final class SubtitleGenerator {
             models = packages.acquire(job.pack);
             packages.verifyInstalled(models);
             job.checkCancelled();
-            recognizer = createRecognizer(models, context);
+            if (job.pack == CaptionPack.WHISTLE) Whistle.prepare(models.directory);
+            else recognizer = createRecognizer(models, context);
             vad = createVad(models);
             SubtitleTimeline timeline = new SubtitleTimeline();
             int chunkCount = (int) ((durationMs + CHUNK_MS - 1) / CHUNK_MS);
@@ -372,27 +375,41 @@ public final class SubtitleGenerator {
 
     private static OfflineRecognizer createRecognizer(CaptionPackages.Lease models, Context context) {
         Prefs prefs = new Prefs(context);
-        OfflineWhisperModelConfig whisper = new OfflineWhisperModelConfig();
-        whisper.setEncoder(new File(models.directory, "encoder.onnx").getAbsolutePath());
-        whisper.setDecoder(new File(models.directory, "decoder.onnx").getAbsolutePath());
-
-        String lang = prefs.captionLanguage;
-        if (lang == null || "auto".equalsIgnoreCase(lang)) {
-            lang = ""; // Empty string instructs Whisper to auto-detect the spoken language!
-        }
-        whisper.setLanguage(lang);
-
-        String task = prefs.captionTranslate ? "translate" : "transcribe";
-        whisper.setTask(task);
-
-        whisper.setEnableTokenTimestamps(models.pack.aligned);
-        whisper.setEnableSegmentTimestamps(false);
         OfflineModelConfig model = new OfflineModelConfig();
-        model.setWhisper(whisper);
+        if (models.pack == CaptionPack.X_ASR) {
+            com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig transducer = new com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig();
+            transducer.setEncoder(new File(models.directory,"encoder.onnx").getAbsolutePath());
+            transducer.setDecoder(new File(models.directory,"decoder.onnx").getAbsolutePath());
+            transducer.setJoiner(new File(models.directory,"joiner.onnx").getAbsolutePath());
+            model.setTransducer(transducer);
+        } else if (models.pack == CaptionPack.SENSE) {
+            com.k2fsa.sherpa.onnx.OfflineSenseVoiceModelConfig sense = new com.k2fsa.sherpa.onnx.OfflineSenseVoiceModelConfig();
+            sense.setModel(new File(models.directory,"model.onnx").getAbsolutePath());
+            sense.setLanguage(models.pack.effectiveLanguage(prefs.captionLanguage));
+            sense.setUseInverseTextNormalization(true);
+            model.setSenseVoice(sense);
+        } else {
+            OfflineWhisperModelConfig whisper = new OfflineWhisperModelConfig();
+            whisper.setEncoder(new File(models.directory, "encoder.onnx").getAbsolutePath());
+            whisper.setDecoder(new File(models.directory, "decoder.onnx").getAbsolutePath());
+
+            String lang = prefs.captionLanguage;
+            if (lang == null || "auto".equalsIgnoreCase(lang)) {
+                lang = ""; // Empty string instructs Whisper to auto-detect the spoken language!
+            }
+            whisper.setLanguage(lang);
+
+            String task = prefs.captionTranslate ? "translate" : "transcribe";
+            whisper.setTask(task);
+
+            whisper.setEnableTokenTimestamps(models.pack.aligned);
+            whisper.setEnableSegmentTimestamps(false);
+            model.setWhisper(whisper);
+            model.setModelType("whisper");
+        }
         model.setTokens(new File(models.directory, "tokens.txt").getAbsolutePath());
         model.setNumThreads(Math.max(1, Math.min(2, Runtime.getRuntime().availableProcessors() - 1)));
         model.setProvider("cpu");
-        model.setModelType("whisper");
         OfflineRecognizerConfig config = new OfflineRecognizerConfig();
         config.setFeatConfig(new FeatureConfig(SAMPLE_RATE, 80, 0.0f));
         config.setModelConfig(model);
@@ -449,6 +466,15 @@ public final class SubtitleGenerator {
                 int length = Math.min(maximum, available - start);
                 if (length < SAMPLE_RATE / 10) continue;
                 float[] bounded = Arrays.copyOfRange(audio, start, start + length);
+                if (job.pack == CaptionPack.WHISTLE) {
+                    String text = Whistle.transcribe(bounded,job.language);
+                    job.checkCancelled();
+                    if (!text.isEmpty()) {
+                        long from = offsetMs + (speechStart + start) * 1000L / SAMPLE_RATE;
+                        cues.add(new SubtitleTimeline.Cue(from, from + length * 1000L / SAMPLE_RATE, text));
+                    }
+                    continue;
+                }
                 OfflineStream stream = recognizer.createStream();
                 try {
                     stream.acceptWaveform(bounded, SAMPLE_RATE);

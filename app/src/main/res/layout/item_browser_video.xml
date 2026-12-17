@@ -67,7 +67,7 @@
                     android:layout_margin="4dp"
                     android:src="@drawable/ic_check_circle_24dp"
                     android:background="@drawable/circular_control_small_background"
-                    app:tint="@color/player_accent"
+                    app:tint="?attr/colorPrimary"
                     android:visibility="gone" />
 
                 <!-- Resolution Badge (4K, 1080p, 720p, etc.) -->
@@ -111,7 +111,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="3dp"
                     android:layout_gravity="bottom"
-                    android:progressTint="@color/player_accent"
+                    android:progressTint="?attr/colorPrimary"
                     android:progressBackgroundTint="#40000000"
                     android:max="100"
                     android:importantForAccessibility="no" />
@@ -155,7 +155,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:textSize="12sp"
-                android:textColor="@color/player_accent"
+                android:textColor="?attr/colorPrimary"
                 android:visibility="gone"
                 android:layout_marginTop="3dp" />
 

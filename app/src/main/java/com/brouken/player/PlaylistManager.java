@@ -63,4 +63,8 @@ public final class PlaylistManager {
     public static synchronized boolean contains(Uri uri) {
         return playlist.contains(uri);
     }
+
+    public static synchronized List<Uri> getItems() {
+        return new ArrayList<>(playlist);
+    }
 }

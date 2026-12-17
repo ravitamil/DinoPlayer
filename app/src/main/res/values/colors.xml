@@ -5,6 +5,8 @@
     <color name="green">@color/player_accent</color>
     <color name="player_accent">#8CD96B</color>
     <color name="player_accent_soft">#298CD96B</color>
+    <color name="player_hud_boost">#FFFFB74D</color>
+    <color name="player_scrim">#38000000</color>
     <color name="app_background">#0A0A0A</color>
     <color name="app_surface">#1C1C1C</color>
     <color name="app_surface_dark">#141414</color>

@@ -203,6 +203,20 @@ public class PlayerViewModel extends ViewModel {
         return next;
     }
 
+    public int cycleResizeMode() {
+        int current = resizeMode.getValue() != null ? resizeMode.getValue() : AspectRatioFrameLayout.RESIZE_MODE_FIT;
+        int next;
+        if (current == AspectRatioFrameLayout.RESIZE_MODE_FIT) {
+            next = AspectRatioFrameLayout.RESIZE_MODE_ZOOM;
+        } else if (current == AspectRatioFrameLayout.RESIZE_MODE_ZOOM) {
+            next = AspectRatioFrameLayout.RESIZE_MODE_FILL;
+        } else {
+            next = AspectRatioFrameLayout.RESIZE_MODE_FIT;
+        }
+        setResizeMode(next);
+        return next;
+    }
+
     public void setIsPlaying(boolean playing) {
         isPlaying.setValue(playing);
     }

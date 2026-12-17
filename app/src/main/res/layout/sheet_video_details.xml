@@ -12,6 +12,7 @@
 
     <!-- Drag Handle -->
     <View
+        android:id="@+id/sheet_drag_handle"
         android:layout_width="36dp"
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
@@ -37,13 +38,20 @@
 
         <ImageButton
             android:id="@+id/button_details_close"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
+            android:padding="12dp"
             android:src="@drawable/ic_close_24dp"
-            android:contentDescription="Close"
+            android:contentDescription="@string/action_close"
             app:tint="@color/app_text_secondary" />
     </LinearLayout>
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:overScrollMode="ifContentScrolls">
 
     <!-- Details Card -->
     <com.google.android.material.card.MaterialCardView
@@ -202,5 +210,7 @@
         </LinearLayout>
 
     </com.google.android.material.card.MaterialCardView>
+
+    </androidx.core.widget.NestedScrollView>
 
 </LinearLayout>
