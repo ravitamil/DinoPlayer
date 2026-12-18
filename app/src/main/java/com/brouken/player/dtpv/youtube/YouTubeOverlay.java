@@ -36,6 +36,7 @@ import androidx.media3.exoplayer.SeekParameters;
  * which can't be accomplished with the regular Android Ripple (I didn't find any options in the
  * documentation ...).
  */
+@androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 public final class YouTubeOverlay extends ConstraintLayout implements PlayerDoubleTapListener {
 
     private final AttributeSet attrs;
