@@ -37,10 +37,12 @@ public class CaptionTranscriptionWorker extends Worker {
     }
 
     public static void enqueue(@NonNull Context context) {
-        Constraints constraints = new Constraints.Builder()
-                .setRequiresBatteryNotLow(true)
-                .setRequiresDeviceIdle(true)
-                .build();
+        Constraints.Builder constraintsBuilder = new Constraints.Builder()
+                .setRequiresBatteryNotLow(true);
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+            constraintsBuilder.setRequiresDeviceIdle(true);
+        }
+        Constraints constraints = constraintsBuilder.build();
 
         OneTimeWorkRequest workRequest = new OneTimeWorkRequest.Builder(CaptionTranscriptionWorker.class)
                 .setConstraints(constraints)
