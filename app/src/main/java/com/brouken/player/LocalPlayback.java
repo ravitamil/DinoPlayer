@@ -4,6 +4,7 @@ import android.net.Uri;
 import androidx.media3.exoplayer.DefaultLoadControl;
 
 /** Limit fast startup to local files and device media providers. */
+@androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 final class LocalPlayback {
     static boolean supportsFastStart(Uri uri) {
         if (uri == null) return false;

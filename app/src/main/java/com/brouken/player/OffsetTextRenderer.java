@@ -22,6 +22,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * to embedded and external subtitle tracks without interfering with video/audio clocks.
  * Positive offset delays subtitles (appear later); negative offset advances them (appear earlier).
  */
+@androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 public final class OffsetTextRenderer implements Renderer {
 
     private final Renderer delegate;

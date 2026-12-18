@@ -20,6 +20,7 @@ import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import java.util.Collections;
 
+@androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 public class SubtitleAppearanceBottomSheet extends AppBottomSheetDialogFragment {
 
     @Nullable

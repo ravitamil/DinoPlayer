@@ -6,6 +6,7 @@ import androidx.media3.common.Format;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.ui.DefaultTrackNameProvider;
 
+@androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 class CustomDefaultTrackNameProvider extends DefaultTrackNameProvider {
     public CustomDefaultTrackNameProvider(Resources resources) {
         super(resources);

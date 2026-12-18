@@ -3,6 +3,7 @@ package com.brouken.player;
 import android.app.Activity;
 import android.view.WindowManager;
 
+@androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 class BrightnessControl {
 
     private final Activity activity;

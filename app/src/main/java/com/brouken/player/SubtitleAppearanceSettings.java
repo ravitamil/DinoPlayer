@@ -9,6 +9,7 @@ import androidx.media3.ui.SubtitleView;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 import java.util.Collections;
 
+@androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 public final class SubtitleAppearanceSettings {
     private final Context context;
     private final SubtitleStylePreferences preferences;

@@ -25,6 +25,7 @@ import androidx.media3.ui.PlayerView;
 import java.util.Collections;
 import java.util.Locale;
 
+@androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 public class CustomStyledPlayerView extends PlayerView implements GestureDetector.OnGestureListener, ScaleGestureDetector.OnScaleGestureListener {
 
     private final GestureDetectorCompat mDetector;

@@ -21,6 +21,7 @@ import java.util.Collections;
 import java.util.List;
 
 /** Displays incremental captions against the media clock without replacing/rebuffering the video. */
+@androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 public final class LiveSubtitleController {
     public interface PlayerSource { ExoPlayer get(); }
     public interface Completion { void accept(Uri uri); }

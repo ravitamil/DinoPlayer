@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+@androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 public class PlaybackSettingsBottomSheetDialogFragment extends AppBottomSheetDialogFragment {
     private static final String ARG_AUDIO_ONLY = "audio_only";
 

@@ -13,6 +13,7 @@ import androidx.media3.ui.AspectRatioFrameLayout;
  * ViewModel managing playback item state, playback speed, orientation lock,
  * subtitles, aspect ratio, and player UI controls state.
  */
+@androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 public class PlayerViewModel extends ViewModel {
 
     public static final float[] PRESET_SPEEDS = new float[]{0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f};

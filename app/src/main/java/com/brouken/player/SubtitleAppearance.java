@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** One presentation policy for live, cached, edited and imported text captions. */
+@androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 public final class SubtitleAppearance {
     private SubtitleAppearance() { }
 

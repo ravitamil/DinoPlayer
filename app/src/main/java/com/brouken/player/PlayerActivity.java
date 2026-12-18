@@ -127,6 +127,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicLong;
 
+@androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 public class PlayerActivity extends AppCompatActivity implements PlayerControllerBridge {
 
     private PlaybackStateListener playbackStateListener;
