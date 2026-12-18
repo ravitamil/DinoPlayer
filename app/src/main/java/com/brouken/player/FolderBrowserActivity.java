@@ -595,9 +595,11 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
     @Override
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == 4100 && resultCode == RESULT_OK) {
-            mViewModel.cancelScan();
-            refreshCurrent(false);
+        if (requestCode == 4100) {
+            // Show the refresh spinner while stale rows are replaced. Re-scan even on
+            // cancellation/error: a multi-video deletion may have partially succeeded.
+            mainHandler.removeCallbacks(mRefreshLibrary);
+            refreshCurrent(true);
             return;
         }
         if (requestCode == REQUEST_CODE_SETTINGS && (resultCode == RESULT_OK || mLoadedFolders.isEmpty())) {

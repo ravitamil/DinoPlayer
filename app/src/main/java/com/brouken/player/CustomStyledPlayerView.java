@@ -258,8 +258,7 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
                                 finalTarget = Math.min(seekMax, finalTarget);
                             }
                             if (ev.getActionMasked() == MotionEvent.ACTION_UP && finalTarget != seekStart) {
-                                player.setSeekParameters(SeekParameters.EXACT);
-                                player.seekTo(finalTarget);
+                                SeekPolicy.seek(player, finalTarget, SeekPolicy.scrub(finalTarget, seekMax));
                             }
                         }
                         PlayerHudOverlay hud = getHud();

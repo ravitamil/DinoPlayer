@@ -26,6 +26,7 @@ public final class VideoDeletionActivity extends AppCompatActivity {
     private boolean waiting = false;
     private final ArrayList<String> associatedFiles = new ArrayList<>();
     private TextView message;
+    private ProgressBar progress;
 
     private final ActivityResultLauncher<IntentSenderRequest> approvalLauncher = registerForActivityResult(
             new ActivityResultContracts.StartIntentSenderForResult(),
@@ -71,7 +72,15 @@ public final class VideoDeletionActivity extends AppCompatActivity {
         message.setTextSize(16);
         message.setGravity(android.view.Gravity.CENTER);
         message.setPadding(32, 32, 32, 32);
-        setContentView(message);
+        progress = new ProgressBar(this);
+        progress.setIndeterminate(true);
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setGravity(android.view.Gravity.CENTER);
+        int size = (int) (48 * getResources().getDisplayMetrics().density);
+        layout.addView(progress, new LinearLayout.LayoutParams(size, size));
+        layout.addView(message);
+        setContentView(layout);
         message.setText("Preparing deletion…");
 
         if (mediaUris.isEmpty()) {
@@ -241,6 +250,7 @@ public final class VideoDeletionActivity extends AppCompatActivity {
 
     private void failure(String reason) {
         if (isDestroyed()) return;
+        progress.setVisibility(android.view.View.GONE);
         CaptionWorkStore store = new CaptionWorkStore(this);
         for (Uri u : mediaUris) {
             store.blockDeletion(u, false);

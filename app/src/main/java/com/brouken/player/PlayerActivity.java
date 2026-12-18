@@ -503,12 +503,15 @@ public class PlayerActivity extends AppCompatActivity implements PlayerControlle
                 scrubbingNoticeable = false;
                 playerView.setControllerShowTimeoutMs(-1);
                 scrubbingStart = player.getCurrentPosition();
-                player.setSeekParameters(SeekParameters.DEFAULT);
+                player.setSeekParameters(SeekPolicy.scrub(position, player.getDuration()));
                 reportScrubbing(position);
             }
 
             @Override
             public void onScrubMove(TimeBar timeBar, long position) {
+                if (isScrubbing && player != null) {
+                    player.setSeekParameters(SeekPolicy.scrub(position, player.getDuration()));
+                }
                 reportScrubbing(position);
             }
 
@@ -519,7 +522,9 @@ public class PlayerActivity extends AppCompatActivity implements PlayerControlle
                 }
                 if (!isScrubbing) return;
                 isScrubbing = false;
-                // Media3 commits the time bar position unless the gesture was canceled.
+                // Media3 registered its listener first and commits before this callback.
+                // Restore exact seeking for resume and subtitle offset changes.
+                if (player != null) player.setSeekParameters(SeekParameters.DEFAULT);
                 playerView.setControllerShowTimeoutMs(resumeAfterScrub ? CONTROLLER_TIMEOUT : 0);
                 if (player != null && resumeAfterScrub) player.play();
                 resumeAfterScrub = false;

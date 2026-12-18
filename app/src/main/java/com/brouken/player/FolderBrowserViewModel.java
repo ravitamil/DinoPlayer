@@ -2,6 +2,8 @@ package com.brouken.player;
 
 import android.app.Application;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.format.Formatter;
 
 import androidx.annotation.NonNull;
@@ -27,7 +29,8 @@ public class FolderBrowserViewModel extends AndroidViewModel {
 
     private final ExecutorService executorService = Executors.newSingleThreadExecutor();
     private Future<?> mScanTask;
-    private int mScanGeneration = 0;
+    private volatile int mScanGeneration = 0;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private final Object mDataLock = new Object();
     private volatile MediaScanner.VideoFolder mActiveFolder = null;
@@ -160,42 +163,52 @@ public class FolderBrowserViewModel extends AndroidViewModel {
                 CaptionAutoJobs.observe(getApplication().getApplicationContext(), result.displayedFolders);
                 new CaptionWorkStore(getApplication().getApplicationContext()).reconcileReady();
 
-                if (request != mScanGeneration) return;
+                mainHandler.post(() -> {
+                    if (request != mScanGeneration) return;
 
-                synchronized (mDataLock) {
-                    mLoadedFolders.clear();
-                    mLoadedFolders.addAll(result.displayedFolders);
-                }
-                folders.postValue(new ArrayList<>(result.displayedFolders));
+                    synchronized (mDataLock) {
+                        mLoadedFolders.clear();
+                        mLoadedFolders.addAll(result.displayedFolders);
+                    }
+                    folders.setValue(new ArrayList<>(result.displayedFolders));
 
-                MediaScanner.VideoFolder selected = null;
-                if (folderIdToRestore != null) {
-                    for (MediaScanner.VideoFolder f : result.displayedFolders) {
-                        if (f.id.equals(folderIdToRestore)) {
-                            selected = f;
-                            break;
+                    MediaScanner.VideoFolder selected = null;
+                    if (folderIdToRestore != null) {
+                        for (MediaScanner.VideoFolder f : result.displayedFolders) {
+                            if (f.id.equals(folderIdToRestore)) {
+                                selected = f;
+                                break;
+                            }
                         }
                     }
-                }
 
-                final MediaScanner.VideoFolder folderToShow = selected;
-                isLoading.postValue(false);
-                isSwipeRefreshing.postValue(false);
-
-                if (folderToShow != null) {
-                    showFolderInternal(folderToShow, false);
-                } else {
-                    mActiveFolder = null;
-                    currentFolder.postValue(null);
-                    restoreRootItemsInternal(result.displayedFolders);
-                }
+                    if (selected != null) {
+                        showFolderInternal(selected, false);
+                    } else {
+                        mActiveFolder = null;
+                        currentFolder.setValue(null);
+                        restoreRootItemsInternal(result.displayedFolders);
+                    }
+                    finishRefreshAfterPublication(request);
+                });
             } catch (Exception e) {
-                if (request != mScanGeneration) return;
-                isLoading.postValue(false);
-                isSwipeRefreshing.postValue(false);
-                scanError.postValue(e.getMessage());
-                showEmpty(true, "Could not load the library", "Check folder access, then pull down to retry.");
+                mainHandler.post(() -> {
+                    if (request != mScanGeneration) return;
+                    scanError.setValue(e.getMessage());
+                    showEmpty(true, "Could not load the library", "Check folder access, then pull down to retry.");
+                    finishRefreshAfterPublication(request);
+                });
             }
+        });
+    }
+
+    private void finishRefreshAfterPublication(int request) {
+        // The item/empty-state LiveData updates above use postValue. Queue completion
+        // behind their delivery so the adapter has refreshed before hiding the spinner.
+        mainHandler.post(() -> {
+            if (request != mScanGeneration) return;
+            isLoading.setValue(false);
+            isSwipeRefreshing.setValue(false);
         });
     }
 
