@@ -74,7 +74,9 @@ dependencies {
     implementation 'com.ibm.icu:icu4j:69.1'
     implementation 'io.github.maitrungduc1410:ffmpeg-kit-min:6.0.0'
     implementation 'com.github.hedzr:android-file-chooser:v1.2.0-final'
-    implementation fileTree(dir: "libs", include: ["*.aar"])
+    // The legacy extension-* archives target ExoPlayer 2. Media3 cannot load their
+    // renderers, and their unused native libraries have 4 KB LOAD alignment.
+    implementation files("libs/sherpa-onnx-1.13.8.aar")
     implementation platform("org.jetbrains.kotlin:kotlin-bom:1.8.22")
     implementation "org.jetbrains.kotlin:kotlin-stdlib"
     constraints {
