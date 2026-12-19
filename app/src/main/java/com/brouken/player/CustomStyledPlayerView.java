@@ -258,7 +258,7 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
                                 finalTarget = Math.min(seekMax, finalTarget);
                             }
                             if (ev.getActionMasked() == MotionEvent.ACTION_UP && finalTarget != seekStart) {
-                                SeekPolicy.seek(player, finalTarget, SeekPolicy.scrub(finalTarget, seekMax));
+                                mBridge.interactiveSeek().seekTo(finalTarget);
                             }
                         }
                         PlayerHudOverlay hud = getHud();
@@ -342,7 +342,7 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
             if (gestureOrientation == Orientation.HORIZONTAL ||
                     (Math.abs(gestureScrollX) > SCROLL_STEP && Math.abs(gestureScrollX) >= Math.abs(gestureScrollY + distanceY))) {
                 if (gestureOrientation == Orientation.UNKNOWN) {
-                    if (!player.isCurrentMediaItemSeekable()) return false;
+                    if (mBridge == null || mBridge.interactiveSeek() == null || !player.isCurrentMediaItemSeekable()) return false;
                     setControllerAutoShow(false);
                     dragDistance = 0;
                     gestureOrientation = Orientation.HORIZONTAL;
@@ -351,7 +351,7 @@ public class CustomStyledPlayerView extends PlayerView implements GestureDetecto
                         player.pause();
                     }
                     clearIcon();
-                    seekStart = player.getCurrentPosition();
+                    seekStart = mBridge.interactiveSeek().getCurrentPosition();
                     seekChange = 0L;
                     seekMax = player.getDuration();
                 }

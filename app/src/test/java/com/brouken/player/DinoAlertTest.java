@@ -36,11 +36,35 @@ public class DinoAlertTest {
         for (int which : new int[]{-1,-2,-3}) {
             Button b = dialog.getButton(which);
             if (b.getVisibility()!=View.VISIBLE) continue;
+            android.graphics.Rect visible = new android.graphics.Rect();
+            assertTrue(b.getText()+" at "+b.getTop()+" parent "+((View)b.getParent()).getTop()+" in "+root.getWidth()+"x"+root.getHeight(),b.getGlobalVisibleRect(visible));
+            assertEquals(b.getHeight(),visible.height());
+            assertEquals(b.getWidth(),visible.width());
+            assertTrue(b.getLayout().getLineCount() > 0);
+            for (int line=0; line<b.getLayout().getLineCount(); line++) {
+                assertEquals(0,b.getLayout().getEllipsisCount(line));
+            }
             b.getLocationInWindow(xy);
             assertTrue(b.getText()+" at "+xy[0]+","+xy[1]+" size "+b.getWidth()+"x"+b.getHeight(),
                     b.getHeight() >= 48 && xy[0] >= 0 && xy[1] >= 0 &&
                     xy[0]+b.getWidth() <= width && xy[1]+b.getHeight() <= height);
         }
+    }
+
+    @Test public void longActionsStackBeforeTheFirstFrame() {
+        Activity activity = host();
+        AlertDialog dialog = DinoAlert.destructive(activity).setTitle("Cancel download?")
+                .setMessage("The partial download will be removed.")
+                .setPositiveButton("Cancel download",null).setNegativeButton("Keep downloading",null).create();
+        assertEquals(R.style.DinoConfirmationMotion,dialog.getWindow().getAttributes().windowAnimations);
+        // Robolectric's legacy Paint measures one pixel per character. Supply the
+        // minimum widths explicitly so these actions cannot fit on one row.
+        dialog.getButton(-1).setMinWidth(152);
+        dialog.getButton(-2).setMinWidth(156);
+        dialog.show();
+        layout(dialog,288,520);
+        assertTrue(dialog.getButton(-1).getTop() >= dialog.getButton(-2).getBottom());
+        dialog.dismiss();
     }
 
     @Test public void compactDialogKeepsAllDecisionsReachable() {
@@ -58,6 +82,7 @@ public class DinoAlertTest {
         dialog.dismiss();
     }
 
+    @Config(sdk=33, qualifiers="w640dp-h320dp-land-mdpi")
     @Test public void destructiveChoiceRequiresConfirmationAndRetainsCheckbox() {
         Activity activity = host();
         CheckBox option = new CheckBox(activity);

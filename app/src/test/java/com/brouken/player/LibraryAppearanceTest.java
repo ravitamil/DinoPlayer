@@ -19,6 +19,21 @@ import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 @Config(sdk=33)
 public class LibraryAppearanceTest {
+    @Test public void homeHasOneAppTitleAndNoSummaryRow() {
+        Activity host=Robolectric.buildActivity(Activity.class).setup().get();
+        host.setTheme(R.style.Theme_FolderBrowser);
+        host.setContentView(R.layout.activity_folder_browser);
+        ViewGroup appBar=host.findViewById(R.id.app_bar);
+        androidx.appcompat.widget.Toolbar toolbar=host.findViewById(R.id.toolbar);
+        assertEquals(host.getString(R.string.app_name), toolbar.getTitle());
+        assertTrue(android.text.TextUtils.isEmpty(toolbar.getSubtitle()));
+        for (int i=0;i<appBar.getChildCount();i++) {
+            View child=appBar.getChildAt(i);
+            if (child != toolbar) assertTrue(child.getLayoutParams().height <= Utils.dpToPx(1)
+                    && child.getLayoutParams().height > 0);
+        }
+    }
+
     @Test public void savedFieldsLayoutAndFileOrdering() {
         Context c=ApplicationProvider.getApplicationContext();
         LibraryOptions opts=new LibraryOptions(c,Prefs.SortMode.NAME_ASC);

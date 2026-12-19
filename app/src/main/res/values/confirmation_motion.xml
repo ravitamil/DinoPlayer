@@ -1,0 +1,6 @@
+<resources>
+    <style name="DinoConfirmationMotion" parent="@android:style/Animation.Dialog">
+        <item name="android:windowEnterAnimation">@anim/confirmation_in</item>
+        <item name="android:windowExitAnimation">@anim/confirmation_out</item>
+    </style>
+</resources>

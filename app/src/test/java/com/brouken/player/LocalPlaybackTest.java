@@ -31,7 +31,7 @@ public class LocalPlaybackTest {
         DefaultLoadControl local = LocalPlayback.loadControl();
         DefaultLoadControl standard = new DefaultLoadControl.Builder().build();
         assertFalse(ready(standard,200_000,false));
-        assertFalse(ready(local,199_000,false));
+        assertTrue(ready(local,0,false));
         assertTrue(ready(local,200_000,false));
         assertFalse(ready(local,200_000,true));
         assertTrue(ready(local,5_000_000,true));

@@ -499,8 +499,7 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
             if (folder != null) {
                 updateToolbarFolder(folder);
             } else {
-                List<MediaScanner.VideoFolder> list = mViewModel.getFolders().getValue();
-                updateToolbarRoot(list != null ? list.size() : 0, countTotalVideos(list));
+                updateToolbarRoot();
             }
         });
 
@@ -508,7 +507,7 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
             mLoadedFolders.clear();
             if (folders != null) mLoadedFolders.addAll(folders);
             if (mViewModel.getCurrentFolder().getValue() == null) {
-                updateToolbarRoot(mLoadedFolders.size(), countTotalVideos(mLoadedFolders));
+                updateToolbarRoot();
             }
         });
 
@@ -522,15 +521,6 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
 
         findViewById(R.id.button_select_folder).setOnClickListener(v -> requestStoragePermissions());
         findViewById(R.id.button_empty_change_folder).setOnClickListener(v -> openSettings());
-    }
-
-    private int countTotalVideos(List<MediaScanner.VideoFolder> folders) {
-        if (folders == null) return 0;
-        int total = 0;
-        for (MediaScanner.VideoFolder f : folders) {
-            total += f.getVideoCount();
-        }
-        return total;
     }
 
     private boolean hasStoragePermission() {
@@ -640,10 +630,10 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
         mViewModel.setSearchQuery(mCurrentSearchQuery);
     }
 
-    private void updateToolbarRoot(int folderCount, int videoCount) {
+    private void updateToolbarRoot() {
         boolean inTree = display.mode == 2 && !display.directory.isEmpty();
         toolbar.setTitle(inTree ? new java.io.File(display.directory).getName() :
-                display.mode == 1 ? "Files" : display.mode == 2 ? "Folders" : "All folders");
+                getString(R.string.app_name));
         if (inTree) toolbar.setNavigationIcon(R.drawable.ic_arrow_back_white_24dp);
         else toolbar.setNavigationIcon(null);
         if (mSearchView != null) {
@@ -881,7 +871,7 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
 
     private void enterDirectory(String path) {
         display.directory = path;
-        updateToolbarRoot(mLoadedFolders.size(),countTotalVideos(mLoadedFolders));
+        updateToolbarRoot();
         displayItems(mViewModel.getDisplayedItems().getValue());
         recyclerView.scrollToPosition(0);
     }
@@ -1018,7 +1008,7 @@ public class FolderBrowserActivity extends AppCompatActivity implements FolderBr
                 mViewModel.navigateUp();
                 return;
             }
-            if (mCurrentFolder == null) updateToolbarRoot(mLoadedFolders.size(),countTotalVideos(mLoadedFolders));
+            if (mCurrentFolder == null) updateToolbarRoot();
             displayItems(mViewModel.getDisplayedItems().getValue());
         });
     }

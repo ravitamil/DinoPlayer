@@ -25,8 +25,7 @@ import com.brouken.player.dtpv.PlayerDoubleTapListener;
 import com.brouken.player.dtpv.SeekListener;
 import com.brouken.player.dtpv.youtube.views.CircleClipTapView;
 import com.brouken.player.dtpv.youtube.views.SecondsView;
-import androidx.media3.exoplayer.ExoPlayer;
-import com.brouken.player.SeekPolicy;
+import com.brouken.player.InteractiveSeek;
 
 /**
  * Overlay for [DoubleTapPlayerView] to create a similar UI/UX experience like the official
@@ -80,7 +79,7 @@ public final class YouTubeOverlay extends ConstraintLayout implements PlayerDoub
 
     // Player behaviors
     private DoubleTapPlayerView playerView;
-    private ExoPlayer player;
+    private InteractiveSeek player;
 
     /**
      * Sets all optional XML attributes and defaults
@@ -172,7 +171,7 @@ public final class YouTubeOverlay extends ConstraintLayout implements PlayerDoub
      *
      * @param player PlayerView which triggers the event
      */
-    public YouTubeOverlay player(ExoPlayer player) {
+    public YouTubeOverlay player(InteractiveSeek player) {
         this.player = player;
         return this;
     }
@@ -472,11 +471,9 @@ public final class YouTubeOverlay extends ConstraintLayout implements PlayerDoub
         if (player == null || playerView == null || !player.isCurrentMediaItemSeekable())
             return;
 
-        long current = player.getCurrentPosition();
-
         // Start of the video reached
         if (newPosition <= 0) {
-            SeekPolicy.seek(player, 0, SeekPolicy.skip(current, 0, player.getDuration()));
+            player.skipTo(0);
 
             if (seekListener != null)
                 seekListener.onVideoStartReached();
@@ -486,7 +483,7 @@ public final class YouTubeOverlay extends ConstraintLayout implements PlayerDoub
         // End of the video reached
         long total = player.getDuration();
         if (total != androidx.media3.common.C.TIME_UNSET && newPosition >= total) {
-            SeekPolicy.seek(player, total, SeekPolicy.skip(current, total, total));
+            player.skipTo(total);
 
             if (seekListener != null)
                 seekListener.onVideoEndReached();
@@ -495,7 +492,7 @@ public final class YouTubeOverlay extends ConstraintLayout implements PlayerDoub
 
         // Otherwise
         playerView.keepInDoubleTapMode();
-        SeekPolicy.seek(player, newPosition, SeekPolicy.skip(current, newPosition, total));
+        player.skipTo(newPosition);
     }
 
     private void forwarding() {

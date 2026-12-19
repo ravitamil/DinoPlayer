@@ -19,7 +19,7 @@
             android:layout_height="?attr/actionBarSize"
             app:titleTextAppearance="@style/TextAppearance.JustPlayer.Toolbar"
             android:background="@color/app_background"
-            app:title="@string/your_videos"
+            app:title="@string/app_name"
             app:titleTextColor="@color/white"
             app:subtitleTextColor="@color/app_text_secondary"
             app:theme="@style/ThemeOverlay.MaterialComponents.Dark.ActionBar"

@@ -300,6 +300,8 @@ public class PlayerActivity extends AppCompatActivity implements PlayerControlle
     private ImageButton exoPlayPause;
     private ProgressBar loadingProgressBar;
     private PlayerControlView controlView;
+    private InteractiveSeek gestures;
+    @Override public InteractiveSeek interactiveSeek() { return gestures; }
 
     private boolean restorePlayState;
     private boolean play;
@@ -503,15 +505,11 @@ public class PlayerActivity extends AppCompatActivity implements PlayerControlle
                 scrubbingNoticeable = false;
                 playerView.setControllerShowTimeoutMs(-1);
                 scrubbingStart = player.getCurrentPosition();
-                player.setSeekParameters(SeekPolicy.scrub(position, player.getDuration()));
                 reportScrubbing(position);
             }
 
             @Override
             public void onScrubMove(TimeBar timeBar, long position) {
-                if (isScrubbing && player != null) {
-                    player.setSeekParameters(SeekPolicy.scrub(position, player.getDuration()));
-                }
                 reportScrubbing(position);
             }
 
@@ -522,9 +520,6 @@ public class PlayerActivity extends AppCompatActivity implements PlayerControlle
                 }
                 if (!isScrubbing) return;
                 isScrubbing = false;
-                // Media3 registered its listener first and commits before this callback.
-                // Restore exact seeking for resume and subtitle offset changes.
-                if (player != null) player.setSeekParameters(SeekParameters.DEFAULT);
                 playerView.setControllerShowTimeoutMs(resumeAfterScrub ? CONTROLLER_TIMEOUT : 0);
                 if (player != null && resumeAfterScrub) player.play();
                 resumeAfterScrub = false;
@@ -1361,6 +1356,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerControlle
                 builder.setLoadControl(LocalPlayback.loadControl());
             }
             player = builder.build();
+            gestures = new InteractiveSeek(player);
             final AudioAttributes audioAttributes = new AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
                     .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
@@ -1391,11 +1387,12 @@ public class PlayerActivity extends AppCompatActivity implements PlayerControlle
                 }
             });
 
-            youTubeOverlay.player(player);
+            youTubeOverlay.player(gestures);
         }
 
         player.removeListener(consistentSubtitleOutput);
         playerView.setPlayer(player);
+        if (controlView != null) controlView.setPlayer(gestures);
         // PlayerView's output is registered first; normalize the same frame before drawing.
         player.addListener(consistentSubtitleOutput);
         if (playerView.getSubtitleView() != null) playerView.getSubtitleView().setCues(SubtitleAppearance.normalize(player.getCurrentCues().cues));
@@ -1580,6 +1577,9 @@ public class PlayerActivity extends AppCompatActivity implements PlayerControlle
             }
             player.removeListener(consistentSubtitleOutput);
             player.removeListener(playbackStateListener);
+            if (gestures != null) gestures.detach();
+            gestures = null;
+            ((YouTubeOverlay)findViewById(R.id.youtube_overlay)).player(null);
             playerView.setPlayer(null);
             player.clearMediaItems();
             player.release();

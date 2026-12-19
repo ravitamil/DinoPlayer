@@ -8,6 +8,7 @@ public interface PlayerControllerBridge {
     int CONTROLLER_TIMEOUT = 5000;
 
     ExoPlayer getPlayer();
+    InteractiveSeek interactiveSeek();
     boolean hasMedia();
     boolean isControllerVisible();
     boolean isRestoreControllerTimeout();

@@ -17,11 +17,11 @@ final class LocalPlayback {
     }
 
     static DefaultLoadControl loadControl() {
-        // Reduce the amount needed to start after a seek, without reducing
+        // Start as soon as the local renderers are ready, without reducing
         // the forward buffer or the recovery threshold after a real underrun.
         return new DefaultLoadControl.Builder()
                 .setBufferDurationsMs(DefaultLoadControl.DEFAULT_MIN_BUFFER_MS,
-                        DefaultLoadControl.DEFAULT_MAX_BUFFER_MS, 200,
+                        DefaultLoadControl.DEFAULT_MAX_BUFFER_MS, 0,
                         DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS)
                 .setBackBuffer(5000, false)
                 .build();
