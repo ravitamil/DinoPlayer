@@ -2462,14 +2462,13 @@ public class PlayerActivity extends AppCompatActivity implements PlayerControlle
     private void triggerAutoSubtitleGeneration() {
         String request=getIntent().getStringExtra("caption_request");
         if(request!=null) { getIntent().removeExtra("caption_request");generateCaptions("regenerate".equals(request));return; }
-        CaptionWorkStore.Entry previous=new CaptionWorkStore(this).read(mPrefs.mediaUri,CaptionPackages.get(this).selected());
-        if(previous!=null && (previous.status==CaptionWorkStore.Status.CANCELLED || previous.status==CaptionWorkStore.Status.FAILED))return;
-        if (!mPrefs.liveCaptions) {
-            return;
-        }
-        if (getTrackCountSubtitle() > 0 || mPrefs.subtitleUri != null) {
-            return;
-        }
+        if (!mPrefs.liveCaptions || mPrefs.subtitleUri != null || getTrackCountSubtitle() > 0) return;
+        CaptionPackages packages = CaptionPackages.get(this);
+        CaptionPack selected = packages.selected();
+        if (!packages.isInstalled(selected)) return;
+        CaptionWorkStore.Entry previous = new CaptionWorkStore(this).read(mPrefs.mediaUri, selected);
+        if (previous != null && (previous.status == CaptionWorkStore.Status.CANCELLED
+                || previous.status == CaptionWorkStore.Status.FAILED)) return;
         forceGenerateSubtitles();
     }
 

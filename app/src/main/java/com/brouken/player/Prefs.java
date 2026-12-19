@@ -96,7 +96,7 @@ public class Prefs {
     public Set<String> excludedFolders = new HashSet<>();
     public Set<String> includedFolders = new HashSet<>();
     public boolean scanOnlyIncluded = false;
-    public boolean liveCaptions = true;
+    public boolean liveCaptions = false;
     public String captionLanguage = "auto";
     public boolean captionTranslate = true;
 

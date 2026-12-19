@@ -12,6 +12,16 @@ import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 @Config(sdk = 33)
 public class OptionalModelTest {
+    @Test public void liveCaptionsRequireOptInAndRememberTheChoice() {
+        Context context = ApplicationProvider.getApplicationContext();
+        Prefs prefs = new Prefs(context);
+        assertFalse(prefs.liveCaptions);
+        prefs.updateLiveCaptions(true);
+        assertTrue(new Prefs(context).liveCaptions);
+        prefs.updateLiveCaptions(false);
+        assertFalse(new Prefs(context).liveCaptions);
+    }
+
     @Test public void emptyCatalogDoesNotDownloadAndRemovalIsIsolated() throws Exception {
         Context context = ApplicationProvider.getApplicationContext();
         CaptionPackages packs = CaptionPackages.get(context);
